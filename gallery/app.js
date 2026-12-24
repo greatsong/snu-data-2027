@@ -43,10 +43,17 @@
     try {
       supabaseClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY);
     } catch (e) {
-      console.error("Supabase 클라이언트 생성 실패, 데모 모드로 대체:", e);
+      console.error("Supabase 클라이언트 생성 실패:", e);
     }
   }
-  const useSupabase = !DEMO_MODE && !!supabaseClient;
+  // 설정이 있으면 언제나 실제 모드다. 연결에 실패했다고 데모로 바꾸면
+  // 저장되지 않은 작품에 '게시 완료'가 떠서, 올린 줄 알고 지나가게 된다.
+  const useSupabase = !DEMO_MODE;
+
+  function requireClient() {
+    if (!supabaseClient) throw new Error("갤러리 서버에 연결하지 못함");
+    return supabaseClient;
+  }
 
   // ---------------------------------------------------------
   // 2. 데모 데이터 (메모리 전용, 새로고침 시 초기화)
@@ -109,7 +116,7 @@
       appsCache = demoApps;
       return demoApps;
     }
-    const { data: apps, error: appsErr } = await supabaseClient
+    const { data: apps, error: appsErr } = await requireClient()
       .from("apps")
       .select("*")
       .order("created_at", { ascending: false });
@@ -131,26 +138,97 @@
     return appsCache;
   }
 
-  async function insertApp(payload) {
-    if (!useSupabase) {
-      const newApp = {
-        ...payload,
-        id: nextDemoId(),
-        likes: 0,
-        feedback: [],
-      };
-      demoApps.unshift(newApp);
-      return newApp;
-    }
-    const { data, error } = await supabaseClient
-      .from("apps")
-      .insert([payload])
-      .select()
-      .single();
+  // 서버 함수에 넘길 작품 항목 (최종 프로젝트가 아니면 상세 항목은 비운다)
+  const WORK_FIELDS = ["assignment", "nickname", "url", "description",
+    "project_topic", "data_used", "data_source_url", "project_intro"];
+
+  function toRpcArgs(payload) {
+    const args = {};
+    WORK_FIELDS.forEach((k) => { args["p_" + k] = payload[k] || null; });
+    return args;
+  }
+
+  async function callRpc(name, args) {
+    const { data, error } = await requireClient().rpc(name, args);
     if (error) throw error;
-    data.feedback = [];
-    appsCache.unshift(data);
     return data;
+  }
+
+  // 데모 모드의 비밀번호는 이 화면의 메모리에만 있다
+  const demoPins = new Map();
+  function demoCheck(appId, pin) {
+    if (!demoApps.some((a) => a.id === appId)) return { ok: false, reason: "not_found" };
+    if (!demoPins.has(appId)) return { ok: false, reason: "no_pin" };
+    const s = demoPins.get(appId);
+    if (s.until > Date.now()) return { ok: false, reason: "locked", minutes: Math.ceil((s.until - Date.now()) / 60000) };
+    if (s.pin === pin) { s.fail = 0; return { ok: true }; }
+    s.fail += 1;
+    if (s.fail >= 5) { s.fail = 0; s.until = Date.now() + 600000; return { ok: false, reason: "locked", minutes: 10 }; }
+    return { ok: false, reason: "wrong_pin", left: 5 - s.fail };
+  }
+
+  async function insertApp(payload, pin) {
+    if (!useSupabase) {
+      const newApp = { ...payload, id: nextDemoId(), likes: 0, feedback: [] };
+      demoApps.unshift(newApp);
+      demoPins.set(newApp.id, { pin, fail: 0, until: 0 });
+      return { ok: true, app: newApp };
+    }
+    const res = await callRpc("submit_app", { p_pin: pin, ...toRpcArgs(payload) });
+    if (res.ok && !appsCache.some((a) => a.id === res.app.id)) {
+      appsCache.unshift({ ...res.app, feedback: [] });
+    }
+    return res;
+  }
+
+  async function verifyPin(appId, pin) {
+    if (!useSupabase) return demoCheck(appId, pin);
+    return callRpc("verify_app_pin", { p_app_id: appId, p_pin: pin });
+  }
+
+  async function updateApp(appId, pin, payload) {
+    let res;
+    if (!useSupabase) {
+      res = demoCheck(appId, pin);
+      if (!res.ok) return res;
+      res = { ok: true, app: payload };
+    } else {
+      res = await callRpc("update_app", { p_app_id: appId, p_pin: pin, ...toRpcArgs(payload) });
+      if (!res.ok) return res;
+    }
+    const app = appsCache.find((a) => a.id === appId);
+    if (app) {
+      WORK_FIELDS.forEach((k) => { app[k] = res.app[k] || null; });
+      if (res.app.updated_at) app.updated_at = res.app.updated_at;
+    }
+    return res;
+  }
+
+  async function deleteApp(appId, pin) {
+    let res;
+    if (!useSupabase) {
+      res = demoCheck(appId, pin);
+      if (res.ok) demoPins.delete(appId);
+    } else {
+      res = await callRpc("delete_app", { p_app_id: appId, p_pin: pin });
+    }
+    if (res.ok || res.reason === "not_found") {
+      const i = appsCache.findIndex((a) => a.id === appId);
+      if (i >= 0) appsCache.splice(i, 1);
+    }
+    return res;
+  }
+
+  // 비밀번호 확인 결과를 사람이 읽는 말로
+  function pinMessage(res) {
+    switch (res && res.reason) {
+      case "bad_pin": return "비밀번호는 숫자 4자리로 정해주세요.";
+      case "wrong_pin": return `비밀번호가 달라요. ${res.left}번 더 틀리면 10분 동안 잠겨요.`;
+      case "locked": return `여러 번 틀려서 잠겼어요. ${res.minutes}분쯤 뒤에 다시 시도하거나 강사에게 말씀해주세요.`;
+      case "no_pin": return "비밀번호 없이 올라온 작품이라 여기서는 고칠 수 없어요. 강사에게 말씀해주세요.";
+      case "not_found": return "이미 지워진 작품이에요.";
+      default: return "처리하지 못했어요. 잠시 후 다시 시도해주세요.";
+    }
   }
 
   async function likeApp(appId) {
@@ -160,7 +238,7 @@
       app.likes += 1;
       return app.likes;
     }
-    const { data, error } = await supabaseClient.rpc("increment_likes", { p_app_id: appId });
+    const { data, error } = await requireClient().rpc("increment_likes", { p_app_id: appId });
     if (error) throw error;
     const app = appsCache.find((a) => a.id === appId);
     if (app) app.likes = data;
@@ -174,7 +252,7 @@
       app.feedback.push({ nickname, content });
       return;
     }
-    const { error } = await supabaseClient
+    const { error } = await requireClient()
       .from("feedback")
       .insert([{ app_id: appId, nickname, content }]);
     if (error) throw error;
@@ -210,16 +288,10 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $all = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-  function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
   function isHttpsUrl(str) {
     try {
       const u = new URL(str);
-      return u.protocol === "https:";
+      return u.protocol === "https:" && str.startsWith("https://"); // DB의 규칙과 같게
     } catch (e) {
       return false;
     }
@@ -281,6 +353,8 @@
           alert("좋아요 처리 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.");
         }
       });
+
+      node.querySelector(".btn-manage").addEventListener("click", () => openManage(app.id));
 
       const fbCountEl = node.querySelector(".fb-count");
       const fbListEl = node.querySelector(".fb-list");
@@ -454,6 +528,61 @@
   // ---------------------------------------------------------
   const FINAL_ASSIGNMENT = "5일차 최종 프로젝트";
 
+  // 제출 화면(f-)과 수정 창(e-)이 같은 규칙을 쓴다. 문제가 있으면 { error }를 돌려준다.
+  function readWork(prefix) {
+    const v = (name) => $("#" + prefix + name).value.trim();
+    const assignment = v("assignment");
+    const nickname = v("nickname");
+    const url = v("url");
+    const description = v("desc");
+
+    if (!assignment || !nickname || !url || !description) {
+      return { error: "모든 필수 항목(*)을 입력해주세요." };
+    }
+    if (!isHttpsUrl(url)) {
+      return { error: "앱 URL은 https:// 로 시작하는 올바른 주소여야 해요." };
+    }
+    if (nickname.length > 20 || description.length > 80 || url.length > 300) {
+      return { error: "입력 길이가 너무 길어요. 조금 줄여주세요." };
+    }
+    if (findBannedWord(nickname) || findBannedWord(description)) {
+      return { error: "닉네임·소개 중 부적절한 표현이 포함되어 있어요. 확인 후 다시 제출해주세요." };
+    }
+    const payload = { assignment, nickname, url, description };
+    if (assignment !== FINAL_ASSIGNMENT) return { payload };
+
+    // 최종 프로젝트 상세 항목 검증
+    const topic = v("topic");
+    const dataUsed = v("data");
+    const dataSrc = v("datasrc");
+    const intro = v("intro");
+    if (!topic || !dataUsed || !dataSrc || !intro) {
+      return { error: "최종 프로젝트는 주제·사용한 데이터·데이터 출처·소개를 모두 입력해주세요." };
+    }
+    if (!isHttpsUrl(dataSrc)) {
+      return { error: "데이터 출처 링크는 https:// 로 시작하는 올바른 주소여야 해요." };
+    }
+    if (topic.length > 60 || dataUsed.length > 120 || dataSrc.length > 300 || intro.length > 300) {
+      return { error: "입력 길이가 너무 길어요. 조금 줄여주세요." };
+    }
+    if (findBannedWord(topic) || findBannedWord(dataUsed) || findBannedWord(intro)) {
+      return { error: "입력 내용 중 부적절한 표현이 포함되어 있어요. 확인 후 다시 제출해주세요." };
+    }
+    payload.project_topic = topic;
+    payload.data_used = dataUsed;
+    payload.data_source_url = dataSrc;
+    payload.project_intro = intro;
+    return { payload };
+  }
+
+  function showFormMsg(el, text, type) {
+    el.textContent = text;
+    el.hidden = false;
+    el.className = "form-msg " + type;
+  }
+
+  const isPin = (s) => /^[0-9]{4}$/.test(s);
+
   function initSubmitForm() {
     const form = $("#submitForm");
     const msgEl = $("#formMsg");
@@ -467,80 +596,160 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       msgEl.hidden = true;
-      msgEl.className = "form-msg";
-
-      const assignment = $("#f-assignment").value;
-      const nickname = $("#f-nickname").value.trim();
-      const url = $("#f-url").value.trim();
-      const description = $("#f-desc").value.trim();
-
-      if (!assignment || !nickname || !url || !description) {
-        return showFormMsg("모든 필수 항목(*)을 입력해주세요.", "error");
-      }
-      if (!isHttpsUrl(url)) {
-        return showFormMsg("앱 URL은 https:// 로 시작하는 올바른 주소여야 해요.", "error");
-      }
-      if (nickname.length > 20 || description.length > 80) {
-        return showFormMsg("입력 길이가 너무 길어요. 조금 줄여주세요.", "error");
-      }
-
-      const bannedHit = findBannedWord(nickname) || findBannedWord(description);
-      if (bannedHit) {
-        return showFormMsg("닉네임·소개 중 부적절한 표현이 포함되어 있어요. 확인 후 다시 제출해주세요.", "error");
-      }
-
-      // 최종 프로젝트 상세 항목 검증
-      const isFinal = assignment === FINAL_ASSIGNMENT;
-      const projectTopic = $("#f-topic").value.trim();
-      const dataUsed = $("#f-data").value.trim();
-      const dataSourceUrl = $("#f-datasrc").value.trim();
-      const projectIntro = $("#f-intro").value.trim();
-
-      if (isFinal) {
-        if (!projectTopic || !dataUsed || !dataSourceUrl || !projectIntro) {
-          return showFormMsg("최종 프로젝트는 주제·사용한 데이터·데이터 출처·소개를 모두 입력해주세요.", "error");
-        }
-        if (!isHttpsUrl(dataSourceUrl)) {
-          return showFormMsg("데이터 출처 링크는 https:// 로 시작하는 올바른 주소여야 해요.", "error");
-        }
-        if (projectTopic.length > 60 || dataUsed.length > 120 || dataSourceUrl.length > 300 || projectIntro.length > 300) {
-          return showFormMsg("입력 길이가 너무 길어요. 조금 줄여주세요.", "error");
-        }
-        const finalBanned = findBannedWord(projectTopic) || findBannedWord(dataUsed) || findBannedWord(projectIntro);
-        if (finalBanned) {
-          return showFormMsg("입력 내용 중 부적절한 표현이 포함되어 있어요. 확인 후 다시 제출해주세요.", "error");
-        }
-      }
-
-      const payload = { assignment, nickname, url, description };
-      if (isFinal) {
-        payload.project_topic = projectTopic;
-        payload.data_used = dataUsed;
-        payload.data_source_url = dataSourceUrl;
-        payload.project_intro = projectIntro;
-      }
+      const { payload, error } = readWork("f-");
+      if (error) return showFormMsg(msgEl, error, "error");
+      const pin = $("#f-pin").value;
+      if (!isPin(pin)) return showFormMsg(msgEl, pinMessage({ reason: "bad_pin" }), "error");
 
       const submitBtn = form.querySelector(".btn-primary");
       submitBtn.disabled = true;
       try {
-        await insertApp(payload);
+        const res = await insertApp(payload, pin);
+        if (!res.ok) return showFormMsg(msgEl, pinMessage(res), "error");
         form.reset();
         finalFieldsEl.hidden = true;
-        showFormMsg("게시 완료! 갤러리 탭에서 확인해보세요.", "ok");
+        showFormMsg(msgEl, useSupabase
+          ? "게시 완료! 갤러리 탭에서 확인해보세요. 고치거나 지울 때는 방금 정한 숫자 4자리가 필요해요."
+          : "연습 모드로 올렸어요. 지금은 이 화면에서만 보이고, 새로고침하면 사라져요.", "ok");
         renderGallery();
       } catch (err) {
         console.error(err);
-        showFormMsg("게시 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.", "error");
+        showFormMsg(msgEl, "게시하지 못했어요. 적은 내용은 그대로 있으니 잠시 후 다시 눌러주세요.", "error");
       } finally {
         submitBtn.disabled = false;
       }
     });
+  }
 
-    function showFormMsg(text, type) {
-      msgEl.textContent = text;
-      msgEl.hidden = false;
-      msgEl.className = "form-msg " + type;
+  // ---------------------------------------------------------
+  // 9-2. 내 작품 수정 · 삭제 (숫자 4자리 비밀번호)
+  // ---------------------------------------------------------
+  let manageId = null;   // 지금 창에서 다루는 작품
+  let managePin = "";    // 확인을 통과한 비밀번호 (창을 닫으면 지운다)
+
+  function openManage(appId) {
+    const app = appsCache.find((a) => a.id === appId);
+    if (!app) return;
+    manageId = appId;
+    managePin = "";
+    $("#m-target").textContent = `${app.nickname} · ${app.assignment}`;
+    $("#pinForm").reset();
+    $("#pinForm").hidden = false;
+    $("#editForm").hidden = true;
+    $("#deleteConfirm").hidden = true;
+    $("#pinMsg").hidden = true;
+    $("#editMsg").hidden = true;
+    $("#manageDialog").showModal();
+    $("#m-pin").focus();
+  }
+
+  function fillEditForm(app) {
+    $("#e-assignment").value = app.assignment;
+    $("#e-nickname").value = app.nickname;
+    $("#e-url").value = app.url;
+    $("#e-desc").value = app.description;
+    $("#e-topic").value = app.project_topic || "";
+    $("#e-data").value = app.data_used || "";
+    $("#e-datasrc").value = app.data_source_url || "";
+    $("#e-intro").value = app.project_intro || "";
+    $("#e-finalFields").hidden = app.assignment !== FINAL_ASSIGNMENT;
+  }
+
+  function initManage() {
+    const dialog = $("#manageDialog");
+    const pinForm = $("#pinForm");
+    const editForm = $("#editForm");
+    const pinMsg = $("#pinMsg");
+    const editMsg = $("#editMsg");
+    const confirmEl = $("#deleteConfirm");
+    const buttons = () => $all("button", dialog);
+
+    // 누른 뒤 답이 올 때까지 단추를 잠근다 (두 번 눌림 방지)
+    async function locked(msgEl, work) {
+      buttons().forEach((b) => { b.disabled = true; });
+      msgEl.hidden = true;
+      try {
+        await work();
+      } catch (err) {
+        console.error(err);
+        showFormMsg(msgEl, "처리하지 못했어요. 잠시 후 다시 시도해주세요.", "error");
+      } finally {
+        buttons().forEach((b) => { b.disabled = false; });
+      }
     }
+
+    $all("[data-close]", dialog).forEach((b) => b.addEventListener("click", () => dialog.close()));
+    dialog.addEventListener("close", () => {
+      manageId = null;
+      managePin = "";
+      pinForm.reset();
+      editForm.reset();
+    });
+
+    $("#e-assignment").addEventListener("change", () => {
+      $("#e-finalFields").hidden = $("#e-assignment").value !== FINAL_ASSIGNMENT;
+    });
+
+    pinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = manageId;
+      const pin = $("#m-pin").value;
+      if (!isPin(pin)) return showFormMsg(pinMsg, "숫자 4자리를 입력해주세요.", "error");
+      return locked(pinMsg, async () => {
+        const res = await verifyPin(id, pin);
+        if (manageId !== id) return; // 기다리는 사이 창을 닫았다
+        if (!res.ok) {
+          $("#m-pin").value = "";
+          return showFormMsg(pinMsg, pinMessage(res), "error");
+        }
+        const app = appsCache.find((a) => a.id === id);
+        if (!app) return showFormMsg(pinMsg, pinMessage({ reason: "not_found" }), "error");
+        managePin = pin;
+        fillEditForm(app);
+        pinForm.hidden = true;
+        editForm.hidden = false;
+      });
+    });
+
+    editForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = manageId;
+      const { payload, error } = readWork("e-");
+      if (error) return showFormMsg(editMsg, error, "error");
+      return locked(editMsg, async () => {
+        const res = await updateApp(id, managePin, payload);
+        if (res.ok) {
+          renderGallery();
+          if (manageId === id) dialog.close();
+          return toast("고쳤어요.");
+        }
+        if (manageId === id) showFormMsg(editMsg, pinMessage(res), "error");
+      });
+    });
+
+    $("#btnDelete").addEventListener("click", () => { confirmEl.hidden = false; $("#btnDeleteNo").focus(); });
+    $("#btnDeleteNo").addEventListener("click", () => { confirmEl.hidden = true; });
+    $("#btnDeleteYes").addEventListener("click", () => {
+      const id = manageId;
+      return locked(editMsg, async () => {
+        const res = await deleteApp(id, managePin);
+        if (res.ok || res.reason === "not_found") {
+          renderGallery();
+          if (manageId === id) dialog.close();
+          return toast("작품을 지웠어요.");
+        }
+        if (manageId === id) showFormMsg(editMsg, pinMessage(res), "error");
+      });
+    });
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    const el = $("#toast");
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3000);
   }
 
   // ---------------------------------------------------------
@@ -563,12 +772,13 @@
     const el = document.activeElement;
     if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true; // 입력 중
     if (gridEl.querySelector("details[open]")) return true;        // 피드백 펼쳐 둠
+    if (document.querySelector("dialog[open]")) return true;       // 작품을 고치는 중
     return false;
   }
 
   // 내용이 그대로면 다시 그리지 않는다 (깜빡임 방지)
   function snapshot() {
-    return appsCache.map((a) => a.id + ":" + a.likes + ":" + (a.feedback ? a.feedback.length : 0)).join("|");
+    return appsCache.map((a) => [a.id, a.updated_at || "", a.likes, a.feedback ? a.feedback.length : 0].join(":")).join("|");
   }
 
   function startAutoRefresh() {
@@ -592,12 +802,16 @@
     initTabs();
     initFilters();
     initSubmitForm();
+    initManage();
     renderModeBadge();
+    countEl.textContent = "작품을 불러오는 중이에요…";
     try {
       await loadApps();
     } catch (e) {
       console.error("데이터 로딩 실패:", e);
-      countEl.textContent = "데이터를 불러오지 못했어요. Supabase 설정(config.js)을 확인해주세요.";
+      countEl.textContent = "작품을 불러오지 못했어요. 새로고침해 보고, 계속 안 되면 강사에게 알려주세요.";
+      startAutoRefresh(); // 연결이 돌아오면 저절로 채워진다
+      return;             // '아직 올라온 작품이 없어요'로 잘못 보이지 않게 여기서 멈춘다
     }
     renderGallery();
     startAutoRefresh();
@@ -617,6 +831,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => {
   const el = e.target;
   if (!el.maxLength || el.maxLength < 0 || el.tagName !== "INPUT") return;
+  if (el.classList.contains("pin")) return; // 비밀번호는 4자리를 다 채우는 것이 맞다
   if (el.value.length >= el.maxLength) {
     let hint = el.parentElement.querySelector(".len-hint");
     if (!hint) {
