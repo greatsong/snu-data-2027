@@ -25,7 +25,7 @@
 
 1. 왼쪽 메뉴 **Project Settings → API** 클릭
 2. **Project URL** 복사 (예: `https://xxxxxxxx.supabase.co`)
-3. **Project API keys** 항목에서 **anon / public** 키(=publishable 키) 복사
+3. **Project API keys** 항목에서 **publishable** 키(`sb_publishable_`로 시작) 복사 · 예전 anon 키는 2027년 초 폐지 예정
    - ⚠️ **service_role(secret) 키는 절대 복사하지 마세요.** 이 키는 서버 전용이며, 수강생 화면에 들어가면 누구나 데이터를 지울 수 있게 됩니다.
 
 ## 4. config.js 채우기 (1분)
@@ -44,12 +44,12 @@ window.APP_CONFIG = {
 ## 5. 배포하기
 
 ### 방법 A — GitHub Pages (이미 이 저장소를 쓰고 있다면 가장 간단)
-1. `gallery/` 폴더가 포함된 채로 GitHub에 push (2026-snui 저장소는 이미 `web/` 아래를 Pages로 서빙 중이므로 `web/gallery/index.html`이 그대로 노출됩니다)
+1. `gallery/` 폴더가 포함된 채로 GitHub에 push (이 저장소는 맨 위 폴더를 Pages로 배포하므로 `gallery/index.html`이 그대로 노출됩니다)
 2. 발급된 URL(`.../gallery/`)을 수강생들에게 공유
 
 ### 방법 B — Vercel
 1. https://vercel.com 접속 → 저장소 Import (또는 `gallery/` 폴더만 별도 저장소로 분리해도 됨)
-2. Root Directory를 `web/gallery`로 지정, 빌드 명령 없음(정적 파일 그대로 서빙)
+2. Root Directory를 `gallery`로 지정, 빌드 명령 없음(정적 파일 그대로 서빙)
 3. Deploy → 발급된 URL을 수강생들에게 공유
 
 두 방법 모두 **secret 키를 저장소에 넣지 않아도** 됩니다. `config.js`에 들어가는 키는 publishable(anon) 키이므로 공개되어도 구조적으로 안전합니다(테이블 update/delete는 RLS로 전면 차단, 좋아요는 RPC로만 증가).

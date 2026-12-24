@@ -40,14 +40,14 @@
     <tr><td>15~30′</td><td>1. 왜 저장이 필요한가</td><td>session_state 휘발성 · 저장소 지도(구글시트/Supabase/Neon·SQL)</td></tr>
     <tr><td>30~75′</td><td>2. 민주적 점심 (구글 시트)</td><td>시트 + Apps Script 접수창구 → 점심 투표 앱 · 관문 = <b>배포·권한 승인 한 번</b></td></tr>
     <tr><td>75~85′</td><td>☕ 휴식</td><td></td></tr>
-    <tr><td>85~115′</td><td>3. Supabase 연동 앱</td><td>가입(<b>카드 X</b>)·SQL 복붙·URL/키 2줄·RLS 풀기 → 약속 잡기 앱</td></tr>
+    <tr><td>85~115′</td><td>3. Supabase 연동 앱</td><td>가입(<b>카드 X</b>)·SQL 복붙(읽기·쓰기만 열기)·URL/키 2줄 → 약속 잡기 앱</td></tr>
     <tr><td>115~160′</td><td>4. 머신러닝 맛보기</td><td>AI⊃ML⊃DL⊃LLM · 5단계 · 2050 기온 예측기(LinearRegression) · 영화(4-4)는 숙제</td></tr>
     <tr><td>160~170′</td><td>🌱 프로젝트 주제 + 예고</td><td>내일 프로젝트 주제 정하기 · 선택 숙제 안내</td></tr>
     <tr><td>170~180′</td><td>🖼️ 갤러리에 올리기</td><td>오늘 만든 앱 URL을 <a href="../gallery/index.html" target="_blank" rel="noopener">작품 갤러리</a>에 게시 + 서로 눌러 보기·좋아요 (5초마다 자동 갱신)</td></tr>
   </table>
   <div class="callout say">
     <div class="h">🎙️ 무른 경계 원칙</div>
-    <p>오늘 관문은 두 개 — 오전 <b>Apps Script 배포·권한 승인</b>, 오후 <b>Supabase RLS(잠금)</b>. 시트 쪽은 ‘중간 점검(주소 실험)’을 전원 통과시키면 대부분 끝나고, Supabase는 "새 테이블은 기본 잠김 → 연습용은 RLS 끄기"를 미리 못 박으면 통과합니다. 시트 실습이 밀리면 <b>Supabase를 강사 데모로 전환</b>해도 됩니다 — 앱↔저장소 원리는 오전에 이미 체득했으니, ML 시간을 지키는 쪽이 우선입니다.</p>
+    <p>오늘 관문은 두 개 — 오전 <b>Apps Script 배포·권한 승인</b>, 오후 <b>Supabase RLS(잠금)</b>. 시트 쪽은 ‘중간 점검(주소 실험)’을 전원 통과시키면 대부분 끝나고, Supabase는 "새 테이블은 기본 잠김 → SQL이 읽기·쓰기만 열어 준다"를 미리 못 박으면 통과합니다. 시트 실습이 밀리면 <b>Supabase를 강사 데모로 전환</b>해도 됩니다 — 앱↔저장소 원리는 오전에 이미 체득했으니, ML 시간을 지키는 쪽이 우선입니다.</p>
   </div>
 
   <h2>블록별 진행 노트</h2>
@@ -97,19 +97,19 @@
   <h3>3. Supabase 연동 앱 (85~115′)</h3>
   <div class="callout say">
     <div class="h">🎙️ 멘트 — 카드도 서비스계정도 없이</div>
-    <p>“오전엔 시트, 이번엔 <b>진짜 데이터베이스</b>예요. 원리는 아까와 똑같아요(앱↔저장소). <b>Supabase</b>는 카드 등록도, 복잡한 로봇 계정도 없이 <b>URL·키 두 줄</b>이면 끝나요.” <b>가입은 이 시간에 다 함께</b> 합니다(숙제 아님) — 화면 미러링으로 한 계단씩: 가입(처음이면 조직 만들기가 먼저 나옴 · 아무 이름이나 · 이미 계정 있으면 로그인만) → New project(생성 대기 2분 내외는 다음 설명을 들으며) → 수강생 교재의 <b>SQL 복붙 한 번</b>으로 <code>votes</code> 테이블(name·times) 생성 + <b>RLS 끄기</b>를 동시에 → <b>✔️ 30초 확인(빨간 Unrestricted 배지가 보이는지)</b>을 전원 통과시키고 → Settings→API Keys에서 <b>publishable 키</b>, Settings→Data API에서 <b>API URL</b> 복사(<code>.supabase.co</code>까지만, 뒤 <code>/rest/v1</code> 있으면 지우기). 주의: Insert row로 한 줄 넣어 보는 방식은 확인이 안 됩니다 — 대시보드는 관리자 권한이라 RLS를 무시하고 통과하므로, 반드시 <b>배지</b>로 확인시키세요.</p>
+    <p>“오전엔 시트, 이번엔 <b>진짜 데이터베이스</b>예요. 원리는 아까와 똑같아요(앱↔저장소). <b>Supabase</b>는 카드 등록도, 복잡한 로봇 계정도 없이 <b>URL·키 두 줄</b>이면 끝나요.” <b>가입은 이 시간에 다 함께</b> 합니다(숙제 아님) — 화면 미러링으로 한 계단씩: 가입(처음이면 조직 만들기가 먼저 나옴 · 아무 이름이나 · 이미 계정 있으면 로그인만) → New project(생성 대기 2분 내외는 다음 설명을 들으며) → 수강생 교재의 <b>SQL 복붙 한 번</b>으로 <code>votes</code> 테이블(name·times) 생성 + <b>읽기·쓰기만 허락</b>을 동시에 → <b>✔️ 30초 확인(Policies에 votes_read·votes_write 두 줄이 보이는지)</b>을 전원 통과시키고 → Settings→API Keys에서 <b>publishable 키</b>, Settings→Data API에서 <b>API URL</b> 복사(<code>.supabase.co</code>까지만, 뒤 <code>/rest/v1</code> 있으면 지우기). 주의: Insert row로 한 줄 넣어 보는 방식은 확인이 안 됩니다 — 대시보드는 관리자 권한이라 RLS를 무시하고 통과하므로, 반드시 <b>Policies 화면</b>으로 확인시키세요.</p>
   </div>
   <div class="callout theory">
     <div class="h">📖 딱 하나의 관문 — RLS</div>
-    <p>Supabase 새 테이블은 <b>RLS(Row Level Security)가 기본 ON</b>이라 정책이 없으면 막힙니다("데이터가 안 보여요"의 99%). 증상은 두 갈래 — <b>저장(insert)은 <code>row-level security</code> 문구가 든 빨간 에러</b>가 크게 나고, <b>읽기(select)는 에러 없이 빈 목록</b>이라 조용히 지나갑니다. 연습용은 두 길: ① 테이블 설정에서 <b>RLS 비활성화</b>(가장 간단), ② Authentication→Policies에서 <b>모두 허용 정책</b> 추가. 이 한 가지만 미리 못 박으면 전원 통과.</p>
+    <p>관문은 두 겹입니다. ① <b>권한(grant)</b> — 2026년 10월 30일부터 새 테이블은 앱에 자동으로 열리지 않아, SQL로 직접 허락해야 합니다. 빠지면 <code>permission denied</code>(42501). ② <b>잠금(RLS)과 규칙(policy)</b> — 잠금이 켜져 있으면 규칙에 적힌 행동만 됩니다. 빠지면 <b>저장은 <code>row-level security</code> 문구가 든 빨간 에러</b>, <b>읽기는 에러 없이 빈 목록</b>입니다. 교재의 SQL 한 덩어리에 둘 다 들어 있으니 <b>통째로 복사</b>하게만 하면 됩니다. 2026년판은 RLS를 껐지만, 2027년판은 켠 채로 읽기와 쓰기만 엽니다(고치기와 지우기는 막힘).</p>
   </div>
   <div class="callout err">
     <div class="h">🧯 예상 오류 (빈출)</div>
-    <p><b>제출 시 <code>row-level security</code> 빨간 에러 / 에러 없이 명단만 계속 빈 채</b> → 둘 다 1순위 <b>RLS</b>. 테이블 잠금을 풀었는지 확인. · <b>키 혼동</b> → 앱에는 <b>publishable 키(예전 anon)</b>, <b>secret 키(예전 service_role)는 절대 앱에 넣지 말 것</b>. · <b>테이블/열 이름 불일치</b> → 프롬프트의 <code>votes</code>·<code>name</code>·<code>times</code>와 실제 테이블이 같은지. · <b>모듈 없음</b> → <code>requirements.txt</code>에 <code>supabase</code> 추가. · <b>새 프로젝트 생성이 거부될 때</b> → 무료 플랜은 활성 프로젝트 2개까지, 기존 계정 소유자는 안 쓰는 프로젝트를 일시정지(pause) 후 재시도. · <b>프로젝트 잠들었을 때</b>(7일 미사용) → 대시보드에서 재개(Resume). 강의 중엔 거의 발생 안 함.</p>
+    <p><b>제출 시 <code>row-level security</code> 빨간 에러 / 에러 없이 명단만 계속 빈 채</b> → 둘 다 1순위 <b>policy 두 줄</b>. <code>permission denied</code>(42501)면 <b>grant 줄</b>. SQL을 통째로 다시 복사하되, 이미 만든 테이블이 있으면 <code>create table</code> 부분은 빼고 실행. · <b>키 혼동</b> → 앱에는 <b>publishable 키(예전 anon)</b>, <b>secret 키(예전 service_role)는 절대 앱에 넣지 말 것</b>. · <b>테이블/열 이름 불일치</b> → 프롬프트의 <code>votes</code>·<code>name</code>·<code>times</code>와 실제 테이블이 같은지. · <b>모듈 없음</b> → <code>requirements.txt</code>에 <code>supabase</code> 추가. · <b>새 프로젝트 생성이 거부될 때</b> → 무료 플랜은 활성 프로젝트 2개까지, 기존 계정 소유자는 안 쓰는 프로젝트를 일시정지(pause) 후 재시도. · <b>프로젝트 잠들었을 때</b>(7일 미사용) → 대시보드에서 재개(Resume). 강의 중엔 거의 발생 안 함.</p>
   </div>
   <div class="callout ask">
     <div class="h">🙋 예상 질문</div>
-    <p><b>“돈 나가요? 카드 필요해요?”</b> → <b>둘 다 아니요.</b> 무료 플랜은 카드 없이 영구 무료(DB 500MB·활성 프로젝트 2개 — 이미 2개라면 안 쓰는 것을 일시정지하면 됨). · <b>“아까 시트로 됐는데 왜 또 DB예요?”</b> → “시트는 눈에 보이고 손으로 고치기 좋지만, 사람이 많아지고 데이터가 커지면 잠금·검색·동시 접속이 필요해요. 그때의 답이 DB — 둘 다 겪어 보면 프로젝트에서 골라 쓸 수 있어요.” · <b>“RLS가 뭐예요?”</b> → “DB의 기본 잠금장치. 켜져 있어 안 보이는 거라 <b>고장 아님</b> — 연습용은 잠깐 꺼둡니다.”</p>
+    <p><b>“돈 나가요? 카드 필요해요?”</b> → <b>둘 다 아니요.</b> 무료 플랜은 카드 없이 영구 무료(DB 500MB·활성 프로젝트 2개 — 이미 2개라면 안 쓰는 것을 일시정지하면 됨). · <b>“아까 시트로 됐는데 왜 또 DB예요?”</b> → “시트는 눈에 보이고 손으로 고치기 좋지만, 사람이 많아지고 데이터가 커지면 잠금·검색·동시 접속이 필요해요. 그때의 답이 DB — 둘 다 겪어 보면 프로젝트에서 골라 쓸 수 있어요.” · <b>“RLS가 뭐예요?”</b> → “DB의 기본 잠금장치. 켜 두고, <b>읽기와 쓰기만</b> 허락하는 규칙을 적었어요. 그래서 남이 지우거나 고치지는 못합니다.”</p>
   </div>
 
   <h3>4. 머신러닝 맛보기 (115~160′)</h3>
@@ -167,8 +167,8 @@
   <ul class="checklist">
     <li>전원 ‘민주적 점심’ 표 한 줄이 자기 시트에 쌓임? (안 되면 → 중간 점검(주소 실험)부터)</li>
     <li>Apps Script 배포를 ‘모든 사용자’로 했는지 미통과자 개별 확인</li>
-    <li>전원 Supabase 연동 앱 1개 배포? (안 쌓이면 → RLS 껐는지 먼저 확인)</li>
-    <li>RLS 미해제로 데이터 안 보이는 사례 개별 점검</li>
+    <li>전원 Supabase 연동 앱 1개 배포? (안 쌓이면 → grant와 policy 줄을 실행했는지 먼저 확인)</li>
+    <li>규칙(policy) 누락으로 데이터가 안 보이는 사례 개별 점검</li>
     <li>ML 예측기에서 <code>model.fit()</code> = 학습을 전원 체험?</li>
     <li>외삽 ‘조심 딱지’ 개념 각인 확인</li>
     <li>내일 프로젝트 주제 미정자 명단 → 오전 지원 메모</li>

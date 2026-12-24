@@ -279,7 +279,7 @@
     <li>KOBIS는 키를 주소에 붙여 보내는 방식 → <b>브라우저 주소창</b>만으로 요청 가능</li>
     <li>주소의 생김새 먼저 보기 · <code>key=</code> 뒤에 내 키, <code>targetDt=</code> 뒤에 어제 날짜(여덟 자리)가 붙는 구조</li>
   </ul>
-  <div class="codewrap code"><span class="label">주소의 생김새 (직접 고칠 필요 없음 · 아래 상자 사용)</span><pre>http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=발급받은키&amp;targetDt=20260721</pre></div>
+  <div class="codewrap code"><span class="label">주소의 생김새 (직접 고칠 필요 없음 · 아래 상자 사용)</span><pre>https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json?key=발급받은키&amp;targetDt=20260721</pre></div>
   <ul>
     <li>주소를 손으로 고치다 한 글자만 틀려도 실패 → 아래 상자에 <b>키만 붙여넣으면</b> 완성 주소가 나옵니다</li>
   </ul>
@@ -291,7 +291,7 @@
       <button class="copybtn" id="km-copy" disabled>📋 주소 복사</button>
       <a class="openbtn" id="km-open" target="_blank" rel="noopener" style="display:none">↗ 새 탭에서 열어 보기</a>
     </div>
-    <div class="um-note">키는 이 화면 안에서만 쓰이고 어디에도 저장·전송되지 않습니다 · 날짜는 한국 시간 기준 어제로 자동 계산 · 아래 금고(Secrets) 예시에도 이 키가 자동으로 채워집니다</div>
+    <div class="um-note">이 상자는 키를 저장하지 않습니다 · 다만 완성 주소에는 키가 들어 있어, 열면 <b>주소창과 방문 기록에 남아요</b> · 화면 공유 중에는 열지 말고, 주소를 남에게 보내지 않기 · 날짜는 한국 시간 기준 어제로 자동 계산 · 아래 금고(Secrets) 예시에도 이 키가 자동으로 채워집니다</div>
   </div>
   <ul>
     <li>화면 가득 <b>글자 덩어리(JSON)</b>가 뜨면 성공 · 한 줄로 뭉쳐 보여도 정상</li>
@@ -329,7 +329,7 @@ KOBIS_KEY = st.secrets["KOBIS_KEY"]      # 금고에서 열쇠 꺼내기
 # (배포 서버의 시계는 외국 기준이라, 한국 시간을 콕 집어 줘야 함)
 yesterday = (datetime.now(ZoneInfo("Asia/Seoul")) - timedelta(days=1)).strftime("%Y%m%d")
 
-url = "http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
+url = "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
 response = requests.get(url, params={"key": KOBIS_KEY, "targetDt": yesterday})
 
 st.write("상태코드:", response.status_code)
@@ -399,7 +399,7 @@ KOBIS_KEY = st.secrets["KOBIS_KEY"]
 # 한국 시간 기준 어제 (서버 시계가 외국 기준이어도 정확)
 yesterday = (datetime.now(ZoneInfo("Asia/Seoul")) - timedelta(days=1)).strftime("%Y%m%d")
 
-url = "http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
+url = "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
 response = requests.get(url, params={"key": KOBIS_KEY, "targetDt": yesterday})
 
 # JSON 상자에서 영화 목록 꺼내기: boxOfficeResult → dailyBoxOfficeList
@@ -453,7 +453,7 @@ st.bar_chart(df.set_index("movieNm")["audiCnt"])</pre></div>
 - 초보자용 한국어 주석을 달고 main.py 전체 코드를 한 번에 줘.
 
 ──── 아래는 KOBIS 공식 문서에서 복사한 부분 ────
-요청 주소: http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json
+요청 주소: https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json
 요청변수: key(발급받은 인증키) · targetDt(조회 날짜, yyyymmdd 여덟 자리)
 응답 구조: boxOfficeResult 안의 dailyBoxOfficeList 목록에 영화별로
   rank(순위) · movieNm(영화명) · openDt(개봉일) · audiCnt(그날 관객수) ·
@@ -479,7 +479,7 @@ st.caption(f"조회 기준일(어제): {yesterday.strftime('%Y-%m-%d')}")
 KOBIS_KEY = st.secrets["KOBIS_KEY"]
 
 # API 호출
-url = "http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
+url = "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
 res = requests.get(url, params={"key": KOBIS_KEY, "targetDt": target_dt})
 
 if res.status_code != 200:
@@ -517,7 +517,7 @@ c3.metric("누적 관객", f"{top['audiAcc']:,}명")
 표 = 표.sort_values("순위").reset_index(drop=True)
 
 st.subheader("📋 박스오피스 TOP 10")
-st.dataframe(표, use_container_width=True)
+st.dataframe(표, width="stretch")
 
 # 관객수 상위 5편 막대그래프
 st.subheader("📈 관객수 상위 5편")
@@ -594,7 +594,7 @@ st.bar_chart(top5.set_index("영화명")["관객수"])</pre></div>
   다 처리하고, si= 처럼 링크 뒤에 붙는 값은 무시해.
 - YouTube Data API v3의 commentThreads 창구에 requests로 요청해서
   댓글을 최대 100개 받아와. 요청변수 part는 snippet만,
-  최신순 말고 좋아요가 많은 순으로 — 요청변수 order는 relevance로 줘.
+  최신순 말고 유튜브가 고른 관련성 순으로 — 요청변수 order는 relevance로 줘.
   댓글 원문은 textOriginal, 좋아요 수는 likeCount 필드를 써.
   API 키는 비밀 금고(secrets)의 YOUTUBE_API_KEY에서 불러와.
 - 받은 댓글을 좋아요가 많은 순으로 정렬해줘.
@@ -647,7 +647,7 @@ if st.button("댓글 가져오기 💬"):
             "part": "snippet",
             "videoId": video_id,
             "maxResults": 100,
-            "order": "relevance",   # 최신순이 아니라 인기(좋아요 많은) 댓글 위주로
+            "order": "relevance",   # 최신순이 아니라 유튜브가 고른 관련성 순
             "key": YOUTUBE_KEY,
         }
         res = requests.get(api_url, params=params)
@@ -673,7 +673,7 @@ if "comments" in st.session_state:
     st.metric("가져온 댓글 수", f"{len(comments)}개")
     st.dataframe(
         {"좋아요": st.session_state.likes, "댓글": comments},
-        use_container_width=True,
+        width="stretch",
     )</pre></div>
   <div class="codewrap code"><span class="label">requirements.txt (1단계)</span><pre>requests</pre></div>
   <div class="callout check">
@@ -706,7 +706,7 @@ import plotly.express as px
     freq = {"단어": [w for w, _ in top20], "횟수": [n for _, n in top20]}
     fig = px.bar(freq, x="횟수", y="단어", orientation="h")
     fig.update_layout(yaxis={"categoryorder": "total ascending"})
-    st.plotly_chart(fig, use_container_width=True)</pre></div>
+    st.plotly_chart(fig, width="stretch")</pre></div>
   <div class="codewrap code"><span class="label">requirements.txt (2단계)</span><pre>requests
 plotly</pre></div>
   <div class="callout check">
@@ -799,10 +799,10 @@ wordcloud</pre></div>
 
   <h3>AI 열쇠 준비하기</h3>
   <ul>
-    <li>오늘 쓰는 AI → <b>Solar</b>(솔라) — 우리나라 AI 회사 <b>업스테이지</b>의 모델 (한국어 강함 · 무료 키)</li>
+    <li>오늘 쓰는 AI → <b>Solar</b>(솔라) — 우리나라 AI 회사 <b>업스테이지</b>의 모델 (한국어 강함)</li>
     <li>이 키도 <b>강사가 나눠 줍니다</b> → 이 채팅앱은 유튜브 앱 저장소에 이어 만드니, 금고에 둘째 줄로 추가</li>
-    <li>내 키 만들기 (집에서 3분) → 업스테이지 콘솔 (<a href="https://console.upstage.ai" target="_blank" rel="noopener">console.upstage.ai</a>) → 로그인 → <b>API Keys</b> → <b>Create New Key</b> · <b>카드 등록 없이</b> 무료</li>
-    <li>모델 → <code>solar-open2</code> · 다른 회사 AI를 쓰고 싶다면 → 이 절 끝의 <b>회사별 탭</b> 참고</li>
+    <li>내 키 만들기 (집에서 3분) → 업스테이지 콘솔 (<a href="https://console.upstage.ai" target="_blank" rel="noopener">console.upstage.ai</a>) → 로그인 → <b>API Keys</b> → <b>Create New Key</b> · 쓴 만큼 내는 방식이라 <b>결제 수단 등록이나 선불 충전</b>이 필요할 수 있음(콘솔 안내 확인)</li>
+    <li>모델 → <code>solar-pro-4</code> · 다른 회사 AI를 쓰고 싶다면 → 이 절 끝의 <b>회사별 탭</b> 참고</li>
   </ul>
   <div class="urlmaker">
     <span class="um-label">🗝️ 채팅으로 받은 Solar 키 붙여넣기 — 아래 금고 예시에 자동으로 채워집니다</span>
@@ -815,7 +815,7 @@ SOLAR_API_KEY = "강사에게_받은_키"</pre></div>
     <div class="h">💸 과금 폭탄 주의 — 두 가지만 지키면 안전</div>
     <ul>
       <li><b>① 키 유출 = 남이 내 카드로 씀</b> — GitHub에 올라간 키는 봇이 <b>몇 분 안에</b> 주워감. 그래서 secrets 습관이 중요. 유출 의심 시 <b>즉시 그 키 삭제 후 재발급</b></li>
-      <li><b>② 좋은 모델 = 비싼 모델</b> — 최고급 모델은 저렴한 모델의 수십 배 요금. 연습·실습엔 <b>무료·저렴한 모델</b>로 충분 (<b>Solar</b>(무료 베타) · Gemini <b>flash</b>(무료 한도) · GPT <b>Luna 등 저가형</b> · Claude <b>Haiku</b>)</li>
+      <li><b>② 좋은 모델 = 비싼 모델</b> — 최고급 모델은 저렴한 모델의 수십 배 요금. 연습·실습엔 <b>저렴한 모델</b>로 충분 (<b>Solar</b> · Gemini <b>Flash</b> · GPT <b>Luna 등 저가형</b> · Claude <b>Haiku</b>)</li>
       <li>유료 결제 시 콘솔에서 <b>월 사용 한도(예산)</b>를 꼭 설정 — 실수해도 한도에서 멈춤</li>
     </ul>
   </div>
@@ -827,10 +827,10 @@ SOLAR_API_KEY = "강사에게_받은_키"</pre></div>
   </ul>
   <div class="codewrap prompt"><span class="label">① 샘플 프롬프트</span><pre>스트림릿으로 AI 채팅앱 하나(main.py)를 만들어줘. 스트림릿 클라우드에 올릴 거야.
 
-- Solar API(모델 solar-open2, 접속 주소 https://api.upstage.ai/v1)를
+- Solar API(모델 solar-pro-4, 접속 주소 https://api.upstage.ai/v1)를
   openai 라이브러리로 사용해.
 - API 키는 코드에 쓰지 말고, 비밀 금고(secrets)의 SOLAR_API_KEY에서 불러와.
-- 모델 이름은 'solar-open2'를 글자 그대로 써줘. 다른 이름으로 바꾸지 마.
+- 모델 이름은 'solar-pro-4'를 글자 그대로 써줘. 다른 이름으로 바꾸지 마.
 - 답이 빨리 나오도록 추론(생각) 기능은 꺼줘.
   temperature가 아니라 reasoning_effort 값을 'none'으로 주는 방식이야.
 - 채팅 입력창으로 메시지를 보내면, AI의 답이 말풍선으로 이어지게 해줘.
@@ -885,7 +885,7 @@ if user_input:
     with st.chat_message("assistant"):
         try:
             stream = client.chat.completions.create(
-                model="solar-open2",              # 모델 이름은 그대로 유지
+                model="solar-pro-4",              # 모델 이름은 그대로 유지
                 messages=st.session_state.messages,  # 이전 대화 전체를 함께 전달 (기억 유지)
                 reasoning_effort="none",          # 추론 끄기 -&gt; 즉시 답변 시작
                 stream=True,                      # 스트리밍 -&gt; 글자가 실시간으로 흐름
@@ -930,7 +930,7 @@ if user_input:
     </div>
     <div class="tabpane on">
       <ul>
-        <li><b>발급</b> → <a href="https://console.upstage.ai" target="_blank" rel="noopener"><code>console.upstage.ai</code></a> 로그인 → <b>API Keys → Create New Key</b> · 카드 등록 없이 무료(베타)</li>
+        <li><b>발급</b> → <a href="https://console.upstage.ai" target="_blank" rel="noopener"><code>console.upstage.ai</code></a> 로그인 → <b>API Keys → Create New Key</b> · 쓴 만큼 내는 방식(결제 수단 등록이나 선불 충전은 콘솔 안내 확인)</li>
         <li><b>금고</b> → <code>SOLAR_API_KEY = "발급키"</code></li>
         <li><b>프롬프트</b> → 위 ① 그대로 (이 페이지의 기본)</li>
         <li><b>코드에서 바뀌는 곳</b> → 없음 · 위 ②가 그대로 Solar 버전</li>
@@ -938,39 +938,39 @@ if user_input:
     </div>
     <div class="tabpane">
       <ul>
-        <li><b>발급</b> → <a href="https://aistudio.google.com" target="_blank" rel="noopener"><code>aistudio.google.com</code></a> 로그인 → <b>Get API key</b> → 새 키 만들기 · 무료 한도 넉넉(카드 불필요)</li>
+        <li><b>발급</b> → <a href="https://aistudio.google.com" target="_blank" rel="noopener"><code>aistudio.google.com</code></a> 로그인 → <b>Get API key</b> → 새 키 만들기 · 무료 한도와 결제 조건은 바뀌므로 콘솔에서 확인</li>
         <li><b>금고</b> → <code>GEMINI_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → "Solar API…" 문장을 이렇게: <i>"구글 Gemini API(모델 gemini-3.6-flash, 접속 주소 https://generativelanguage.googleapis.com/v1beta/openai/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 GEMINI_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → "Solar API…" 문장을 이렇게: <i>"구글 Gemini API(모델 gemini-3.8-flash, 접속 주소 https://generativelanguage.googleapis.com/v1beta/openai/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 GEMINI_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(
     api_key=st.secrets["GEMINI_API_KEY"],
     base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
 )
-# 모델 이름은 "gemini-3.6-flash", reasoning_effort 줄은 삭제</pre></div>
+# 모델 이름은 "gemini-3.8-flash", reasoning_effort 줄은 삭제</pre></div>
     </div>
     <div class="tabpane">
       <ul>
         <li><b>발급</b> → <a href="https://platform.openai.com" target="_blank" rel="noopener"><code>platform.openai.com</code></a> 로그인 → <b>API keys → Create new secret key</b> · 카드 등록 + 크레딧 충전(선불) 필요</li>
         <li><b>금고</b> → <code>OPENAI_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"OpenAI API(모델 gpt-5.6-luna)를 openai 라이브러리로 사용해. 접속 주소는 기본값 그대로. API 키는 비밀 금고(secrets)의 OPENAI_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"OpenAI API(모델 gpt-6-luna)를 openai 라이브러리로 사용해. 접속 주소는 기본값 그대로. API 키는 비밀 금고(secrets)의 OPENAI_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
         <li>주의: <b>챗지피티 웹사이트 구독(Plus)과 API 크레딧은 별개</b> — 구독 중이어도 API는 따로 충전</li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
 # base_url 줄 자체가 필요 없음 (기본 주소 사용)
-# 모델 이름은 "gpt-5.6-luna", reasoning_effort 줄은 삭제</pre></div>
+# 모델 이름은 "gpt-6-luna", reasoning_effort 줄은 삭제</pre></div>
     </div>
     <div class="tabpane">
       <ul>
         <li><b>발급</b> → <a href="https://platform.claude.com" target="_blank" rel="noopener"><code>platform.claude.com</code></a> 로그인 → <b>Settings → API keys → Create API Key</b> · 크레딧 충전(선불, 소액 가능)</li>
         <li><b>금고</b> → <code>ANTHROPIC_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"Claude API(모델 claude-haiku-4-5, 접속 주소 https://api.anthropic.com/v1/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 ANTHROPIC_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"Claude API(모델 claude-haiku-5-5, 접속 주소 https://api.anthropic.com/v1/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 ANTHROPIC_API_KEY에서 불러와."</i> · "추론 기능" 줄은 빼기</li>
         <li>주의: <b>클로드 웹사이트 구독과 API 크레딧도 별개</b></li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(
     api_key=st.secrets["ANTHROPIC_API_KEY"],
     base_url="https://api.anthropic.com/v1/",
 )
-# 모델 이름은 "claude-haiku-4-5", reasoning_effort 줄은 삭제</pre></div>
+# 모델 이름은 "claude-haiku-5-5", reasoning_effort 줄은 삭제</pre></div>
     </div>
   </div>
   <div class="callout tip">
@@ -994,7 +994,7 @@ if user_input:
     <li>오늘의 마무리 · 6절에서 익힌 <b>댓글 불러오기</b>에 7절의 <b>AI</b>를 붙입니다</li>
     <li>데이터 API(유튜브)가 <b>사실</b>(댓글)을 가져오고, AI API(Solar)가 <b>요약·질문답변</b>으로 <b>해석</b></li>
     <li>이번에도 단계를 키워 갑니다 — 세 줄 요약 → 질문답변 · 단계마다 "이어서 고쳐줘"</li>
-    <li>열쇠는 이미 금고에 다 있음(<code>YOUTUBE_API_KEY</code>·<code>SOLAR_API_KEY</code>) · 새 저장소 하나만 새로 만들면 됨</li>
+    <li>열쇠 두 개(<code>YOUTUBE_API_KEY</code>·<code>SOLAR_API_KEY</code>)는 그대로 씀 · 단, 새 저장소로 만든 앱은 <b>금고가 비어 있으니</b> 새 앱의 Settings → Secrets에 두 줄을 <b>다시 붙여넣기</b></li>
   </ul>
 
   <h3>1단계 · 댓글 불러오고 AI가 세 줄로 요약</h3>
@@ -1010,16 +1010,17 @@ if user_input:
   다 처리하고, si= 처럼 링크 뒤에 붙는 값은 무시해.
 - YouTube Data API v3의 commentThreads 창구에 requests로 요청해서
   댓글을 최대 100개 받아와. 요청변수 part는 snippet만,
-  최신순 말고 좋아요가 많은 순으로 — 요청변수 order는 relevance로 줘.
+  최신순 말고 유튜브가 고른 관련성 순으로 — 요청변수 order는 relevance로 줘.
   댓글 원문은 textOriginal, 좋아요 수는 likeCount 필드를 써.
   유튜브 키는 비밀 금고(secrets)의 YOUTUBE_API_KEY에서 불러와.
 - 받은 댓글을 좋아요가 많은 순으로 정렬하고, 세션에 저장해줘.
+  새 영상을 가져올 때는 이전 댓글을 먼저 비워줘.
   댓글 개수를 지표 카드로, 목록을 좋아요 수와 함께 표로 보여줘.
 - 'AI 세 줄 요약' 버튼을 넣어줘. 누르면 가져온 댓글 전체를
-  Solar API(모델 solar-open2, 접속 주소 https://api.upstage.ai/v1)를
+  Solar API(모델 solar-pro-4, 접속 주소 https://api.upstage.ai/v1)를
   openai 라이브러리로 불러서 '전체 반응을 한국어 세 줄로 요약'하게 해줘.
   마지막 줄에는 긍정과 부정의 대략적인 비율(백분율)도 추정해서 붙여줘.
-  모델 이름은 'solar-open2'를 글자 그대로 써. 추론(생각) 기능은 꺼줘
+  모델 이름은 'solar-pro-4'를 글자 그대로 써. 추론(생각) 기능은 꺼줘
   (reasoning_effort 값을 'none'으로 주는 방식).
   AI 키는 비밀 금고(secrets)의 SOLAR_API_KEY에서 불러와.
 - 댓글을 못 가져오거나 요약에 실패하면 친절한 한국어 안내를 보여줘.
@@ -1066,6 +1067,9 @@ def extract_video_id(url):
 
 
 if st.button("댓글 가져오기 💬"):
+    # 새로 가져오기 전에 이전 영상의 댓글을 비운다 (실패했을 때 옛 댓글이 남지 않게)
+    st.session_state.pop("comments", None)
+    st.session_state.pop("likes", None)
     video_id = extract_video_id(video_url.strip())
     if not video_id:
         st.error("링크에서 영상 ID를 찾지 못했어요. 유튜브 영상 링크가 맞는지 확인해 주세요.")
@@ -1099,7 +1103,7 @@ if "comments" in st.session_state:
         with st.spinner("AI가 댓글을 읽고 있어요..."):
             try:
                 resp = client.chat.completions.create(
-                    model="solar-open2",     # 모델 이름은 그대로 유지
+                    model="solar-pro-4",     # 모델 이름은 그대로 유지
                     messages=[
                         {"role": "system", "content": "너는 댓글 분석가야. 받은 댓글 전체의 전반적인 반응을 한국어 세 줄로 요약하고, 마지막 줄에 긍정과 부정의 대략적인 비율(백분율)을 덧붙여. 반드시 순수 한국어로만 답해."},
                         {"role": "user", "content": joined},
@@ -1110,7 +1114,7 @@ if "comments" in st.session_state:
             except Exception:
                 st.error("요약을 받지 못했어요 😢 잠시 후 다시 시도해 주세요.")
 
-    st.dataframe({"좋아요": st.session_state.likes, "댓글": comments}, use_container_width=True)</pre></div>
+    st.dataframe({"좋아요": st.session_state.likes, "댓글": comments}, width="stretch")</pre></div>
   <div class="codewrap code"><span class="label">requirements.txt (1단계)</span><pre>requests
 openai</pre></div>
   <div class="callout check">
@@ -1143,7 +1147,7 @@ openai</pre></div>
         with st.spinner("AI가 댓글을 근거로 답을 찾고 있어요..."):
             try:
                 resp = client.chat.completions.create(
-                    model="solar-open2",
+                    model="solar-pro-4",
                     messages=[
                         {"role": "system", "content": "너는 댓글 분석가야. 아래에 준 댓글들만 근거로 사용자의 질문에 답해. 댓글에 없는 내용은 지어내지 마. 반드시 순수 한국어로만 답해."},
                         {"role": "user", "content": f"[댓글]\n{joined}\n\n[질문]\n{question}"},
@@ -1199,7 +1203,7 @@ openai</pre></div>
   <div class="callout mini">
     <div class="h">🎡 오늘의 숙제 — 새 창구를 스스로 열어 보기</div>
     <ul>
-      <li><b>① 5단계 복습 (도전)</b> — 부록의 키 없는 API 하나를 골라, 오늘 배운 5단계 순서 그대로 앱 만들기 (키가 없으니 2단계는 건너뛰기)</li>
+      <li><b>① 5단계 복습 (도전)</b> — 키 없이 시작할 수 있는 논문 데이터 창구 <a href="https://docs.openalex.org" target="_blank" rel="noopener">OpenAlex</a>로, 오늘 배운 5단계 순서 그대로 앱 만들기 (2단계 키 발급은 건너뛰기 · 하루에 쓸 수 있는 양이 정해져 있음)</li>
       <li><b>② 내 프로젝트 재료 찾기</b> — 공공데이터포털 <a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>과 서울 열린데이터광장 <a href="https://data.seoul.go.kr" target="_blank" rel="noopener">data.seoul.go.kr</a>을 구경하며 관심 주제의 API 하나 찾기 → 문서에서 <b>세 곳(주소·요청변수·응답 예시)</b>만 훑어 두기 · 만들 필요 없음, 5일차 프로젝트의 재료</li>
       <li><b>🌙 내일 준비</b> — 4일차 첫 실습은 <b>구글 시트에 저장하는 앱</b>이에요. <b>개인 구글 계정(@gmail.com)</b>으로 로그인되는지만 확인해 오세요 (직장·학교 계정은 배포 단계가 막힐 수 있어요)</li>
     </ul>
@@ -1244,7 +1248,7 @@ openai</pre></div>
   var urlBox = document.getElementById("km-url");
   var copyBtn = document.getElementById("km-copy");
   var openA = document.getElementById("km-open");
-  var BASE = "http://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json";
+  var BASE = "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json";
   function yesterdayKST() {
     var d = new Date(Date.now() + 9 * 3600 * 1000 - 24 * 3600 * 1000);
     var m = String(d.getUTCMonth() + 1).padStart(2, "0");

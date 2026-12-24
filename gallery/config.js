@@ -10,6 +10,6 @@
 // 설정 방법은 SETUP.md 참고.
 // ============================================================
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://ipcherzsnaevkkjrclvn.supabase.co",
-  SUPABASE_KEY: "sb_publishable_AuRR576neh5CoGt1dZM4_g_vov4KtVm"
+  SUPABASE_URL: "",   // 2027년 갤러리용 프로젝트를 만든 뒤 채우기 (비어 있으면 데모 모드)
+  SUPABASE_KEY: ""    // sb_publishable_ 로 시작하는 공개 키만
 };

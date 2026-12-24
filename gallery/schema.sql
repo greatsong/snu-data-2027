@@ -51,6 +51,11 @@ create index if not exists feedback_app_id_idx on public.feedback (app_id);
 alter table public.apps enable row level security;
 alter table public.feedback enable row level security;
 
+-- 권한(grant): 2026-10-30부터 새 테이블은 앱(Data API)에 자동으로 열리지 않으므로 직접 허락한다.
+-- 읽기·새로 쓰기만 허락하고, 수정·삭제는 허락하지 않는다.
+revoke all on table public.apps, public.feedback from anon, authenticated;
+grant select, insert on table public.apps, public.feedback to anon, authenticated;
+
 -- apps: 공개 조회 + 공개 등록만 허용 (update/delete 정책 없음 = 전면 차단)
 create policy "apps_public_select" on public.apps
   for select using (true);

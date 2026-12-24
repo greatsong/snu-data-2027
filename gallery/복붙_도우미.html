@@ -32,13 +32,19 @@ create table if not exists public.apps (
                  &#x27;1일차 MBTI 페이지&#x27;,
                  &#x27;2일차 인구 대시보드&#x27;,
                  &#x27;3일차 AI 채팅앱&#x27;,
-                 &#x27;4일차 기온 예측기&#x27;,
+                 &#x27;4일차 머신러닝 프로젝트&#x27;,
                  &#x27;5일차 최종 프로젝트&#x27;
                )),
   nickname     text not null check (char_length(nickname) between 1 and 20),
   url          text not null check (url ~ &#x27;^https://&#x27;),
   description  text not null check (char_length(description) between 1 and 100),
-  likes        integer not null default 0 check (likes &gt;= 0)
+  likes        integer not null default 0 check (likes &gt;= 0),
+
+  -- 최종 프로젝트 상세 항목 (2026-07-24 추가 · 모두 선택 입력)
+  project_topic   text check (project_topic   is null or char_length(project_topic)   between 1 and 60),
+  data_used       text check (data_used       is null or char_length(data_used)       between 1 and 120),
+  data_source_url text check (data_source_url is null or (data_source_url ~ &#x27;^https://&#x27; and char_length(data_source_url) &lt;= 300)),
+  project_intro   text check (project_intro   is null or char_length(project_intro)   between 1 and 300)
 );
 
 create index if not exists apps_assignment_idx on public.apps (assignment);
@@ -63,6 +69,11 @@ create index if not exists feedback_app_id_idx on public.feedback (app_id);
 
 alter table public.apps enable row level security;
 alter table public.feedback enable row level security;
+
+-- 권한(grant): 2026-10-30부터 새 테이블은 앱(Data API)에 자동으로 열리지 않으므로 직접 허락한다.
+-- 읽기·새로 쓰기만 허락하고, 수정·삭제는 허락하지 않는다.
+revoke all on table public.apps, public.feedback from anon, authenticated;
+grant select, insert on table public.apps, public.feedback to anon, authenticated;
 
 -- apps: 공개 조회 + 공개 등록만 허용 (update/delete 정책 없음 = 전면 차단)
 create policy &quot;apps_public_select&quot; on public.apps
@@ -117,6 +128,22 @@ grant execute on function public.increment_likes(uuid) to anon, authenticated;
 -- ============================================================
 -- alter publication supabase_realtime add table public.apps;
 -- alter publication supabase_realtime add table public.feedback;
+
+-- 좋아요 위조 방지 (확실판 · 2026-07-18)
+-- REVOKE 방식은 테이블 전체 INSERT 권한에 무시되므로, 트리거로 강제한다.
+-- insert 시 likes 값을 무엇으로 보내든 항상 0으로 덮어씀. 증가는 increment_likes RPC로만.
+create or replace function public.force_likes_zero()
+returns trigger language plpgsql as $$
+begin
+  new.likes := 0;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_force_likes_zero on public.apps;
+create trigger trg_force_likes_zero
+  before insert on public.apps
+  for each row execute function public.force_likes_zero();
 </pre>
 </section><section>
   <div class="head"><h2>config.js</h2><span class="note">그다음 단계 — SUPABASE_URL·KEY 두 값만 채워서 저장 (publishable 키만, secret 금지)</span><button onclick="copyIt(this)">📋 전체 복사</button></div>
