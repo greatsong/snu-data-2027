@@ -218,6 +218,29 @@ begin
 end;
 $$;
 
+-- 강사용: 잊어버린 비밀번호를 임시 번호로 바꾼다 (SQL Editor에서만, 화면에서는 부를 수 없다)
+create or replace function public.reset_app_pin(p_app_id uuid, p_new_pin text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_new_pin is null or p_new_pin !~ '^[0-9]{4}$' then
+    raise exception '임시 번호는 숫자 4자리여야 합니다';
+  end if;
+  if not exists (select 1 from public.apps where id = p_app_id) then
+    raise exception '이 id의 작품이 없습니다';
+  end if;
+  insert into public.app_secrets (app_id, pin_hash)
+  values (p_app_id, extensions.crypt(p_new_pin, extensions.gen_salt('bf', 8)))
+  on conflict (app_id) do update
+     set pin_hash = excluded.pin_hash, fail_count = 0, locked_until = null;
+  return '바꿨습니다';
+end;
+$$;
+
+revoke all on function public.reset_app_pin(uuid, text) from public, anon, authenticated;
 revoke all on function public.check_app_pin(uuid, text) from public, anon, authenticated;
 revoke all on function public.submit_app(text, text, text, text, text, text, text, text, text) from public;
 revoke all on function public.verify_app_pin(uuid, text) from public;

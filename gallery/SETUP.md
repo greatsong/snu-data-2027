@@ -57,13 +57,10 @@ window.APP_CONFIG = {
 ## 운영 수칙
 
 - **개강 전 확인**: Supabase 무료 프로젝트는 7일간 활동이 없으면 일시정지됩니다. 강의 전날 Supabase 대시보드에서 상태를 보고, 멈춰 있으면 **Resume**을 누른 뒤 시험 작품을 하나 올리고 지워 봅니다.
-- **비밀번호를 잊은 수강생**: 본인 작품이 맞는지 확인한 뒤, 임시 번호로 바꿔 줍니다. 작품과 좋아요, 피드백은 그대로 남습니다. Table Editor의 `apps`에서 그 작품의 `id`를 복사해 SQL Editor에서 아래를 실행합니다(잠금도 함께 풀립니다). 원래 비밀번호는 암호로 바뀌어 저장되므로 강사도 볼 수 없습니다.
+- **비밀번호를 잊은 수강생**: 본인 작품이 맞는지 확인한 뒤, 새 번호로 바꿔 줍니다. 이 번호는 만료되지 않고 계속 쓰입니다. 작품과 좋아요, 피드백은 그대로 남습니다. Table Editor의 `apps`에서 그 작품의 `id`를 복사해 SQL Editor에서 아래를 실행합니다(잠금도 함께 풀립니다). 원래 비밀번호는 암호로 바뀌어 저장되므로 강사도 볼 수 없습니다.
 
   ```sql
-  update public.app_secrets
-     set pin_hash = extensions.crypt('임시번호4자리', extensions.gen_salt('bf', 8)),
-         fail_count = 0, locked_until = null
-   where app_id = '여기에_작품_id';
+  select public.reset_app_pin('여기에_작품_id', '임시번호4자리');
   ```
 
 - **5번 틀려 잠겼을 때**: 10분 뒤 저절로 풀립니다. 바로 풀려면 `app_secrets`에서 그 줄의 `locked_until`을 비웁니다.

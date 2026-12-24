@@ -116,7 +116,7 @@
     if (!useSupabase) {
       // 데모: likes 내림차순 정렬은 하지 않고 등록순 유지(참신함)
       appsCache = demoApps;
-      return demoApps;
+      return true;
     }
     loadSeq += 1;
     const seq = loadSeq;
@@ -124,14 +124,14 @@
       .from("apps")
       .select("*")
       .order("created_at", { ascending: false });
-    if (seq !== loadSeq) return appsCache; // 기다리는 사이 더 새로운 내용이 생겼다
+    if (seq !== loadSeq) return false; // 기다리는 사이 더 새로운 내용이 생겼다
     if (appsErr) throw appsErr;
 
     const { data: fbRows, error: fbErr } = await supabaseClient
       .from("feedback")
       .select("*")
       .order("created_at", { ascending: false }); // 한 번에 받는 줄 수를 넘어도 최신 글이 남게
-    if (seq !== loadSeq) return appsCache;
+    if (seq !== loadSeq) return false;
     if (fbErr) throw fbErr;
     (fbRows || []).reverse(); // 화면에는 먼저 쓴 글부터
 
@@ -142,7 +142,7 @@
     });
 
     appsCache = (apps || []).map((a) => ({ ...a, feedback: fbByApp[a.id] || [] }));
-    return appsCache;
+    return true;
   }
 
   // 서버 함수에 넘길 작품 항목 (최종 프로젝트가 아니면 상세 항목은 비운다)
@@ -319,14 +319,17 @@
   const cardTemplate = $("#cardTemplate");
   const likedSet = getLikedSet();
 
+  const drafts = new Map();       // 작품별로 쓰던 피드백
+  const sendingIds = new Set();   // 피드백을 보내는 중인 작품
+  const cardOf = (id) => gridEl.querySelector(`.card[data-app-id="${id}"]`);
+
   function renderGallery() {
     const filtered = appsCache.filter((a) => {
       if (filterAssignment !== "all" && a.assignment !== filterAssignment) return false;
       return true;
     });
 
-    // 카드를 새로 그려도 쓰던 피드백은 남긴다
-    const drafts = new Map();
+    // 카드를 새로 그리거나 다른 일차를 보고 와도 쓰던 피드백은 남긴다
     $all(".card", gridEl).forEach((c) => {
       drafts.set(c.dataset.appId, {
         open: $("details.feedback-block", c).open,
@@ -412,18 +415,27 @@
           return;
         }
 
+        if (sendingIds.has(app.id)) return; // 답을 기다리는 중 (두 번 보냄 방지)
         const submitBtn = fbForm.querySelector("button[type=submit]");
         submitBtn.disabled = true;
+        sendingIds.add(app.id);
         try {
           await insertFeedback(app.id, nickname, content);
           nickInput.value = "";
           contentInput.value = "";
+          // 기다리는 사이 카드가 새로 그려졌으면 그 칸도 비운다
+          drafts.delete(String(app.id));
+          const nowCard = cardOf(app.id);
+          if (nowCard && $(".fb-content", nowCard).value.trim() === content) {
+            $(".fb-nickname", nowCard).value = "";
+            $(".fb-content", nowCard).value = "";
+          }
           // 댓글 등록 후 서버에서 최신 데이터를 받아 전체를 새로고침한다.
           // (다른 사람이 남긴 댓글·좋아요도 이때 함께 반영된다)
           try {
             await loadApps();
             renderGallery();
-            const card = gridEl.querySelector(`.card[data-app-id="${app.id}"]`);
+            const card = cardOf(app.id);
             if (card) {
               const det = card.querySelector("details.feedback-block");
               if (det) det.open = true;
@@ -438,8 +450,10 @@
           }
         } catch (err) {
           console.error(err);
-          showFbMsg(fbMsg, "등록 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.", "error");
+          const nowCard = cardOf(app.id);
+          showFbMsg(nowCard ? $(".fb-msg", nowCard) : fbMsg, "등록 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.", "error");
         } finally {
+          sendingIds.delete(app.id);
           submitBtn.disabled = false;
         }
       });
@@ -692,6 +706,7 @@
     $("#e-datasrc").value = app.data_source_url || "";
     $("#e-intro").value = app.project_intro || "";
     $("#e-finalFields").hidden = app.assignment !== FINAL_ASSIGNMENT;
+    $("#e-keptHint").hidden = app.assignment === FINAL_ASSIGNMENT || !app.project_topic;
   }
 
   function initManage() {
@@ -727,7 +742,9 @@
     });
 
     $("#e-assignment").addEventListener("change", () => {
-      $("#e-finalFields").hidden = $("#e-assignment").value !== FINAL_ASSIGNMENT;
+      const isFinal = $("#e-assignment").value === FINAL_ASSIGNMENT;
+      $("#e-finalFields").hidden = isFinal === false;
+      $("#e-keptHint").hidden = isFinal || !(editBase && editBase.project_topic);
     });
 
     pinForm.addEventListener("submit", (e) => {
@@ -742,7 +759,8 @@
           $("#m-pin").value = "";
           return showFormMsg(pinMsg, pinMessage(res), "error");
         }
-        await loadApps(); // 가장 최근 내용을 고치게 한다
+        // 가장 최근 내용을 고치게 한다 (받는 사이 다른 일이 끼어들었으면 다시 받는다)
+        for (let i = 0; i < 3 && !(await loadApps()); i += 1);
         if (manageId !== id) return;
         const app = appsCache.find((a) => a.id === id);
         if (!app) return showFormMsg(pinMsg, pinMessage({ reason: "not_found" }), "error");
@@ -761,7 +779,9 @@
       if (error) return showFormMsg(editMsg, error, "error");
       if (payload.assignment !== FINAL_ASSIGNMENT) {
         // 일차를 잘못 바꿔도 상세 항목은 보관한다 (화면에는 5일차일 때만 보인다)
-        ["project_topic", "data_used", "data_source_url", "project_intro"].forEach((k) => { payload[k] = editBase[k]; });
+        // 단, 칸을 비웠으면 지우려는 뜻이므로 지운다
+        [["topic", "project_topic"], ["data", "data_used"], ["datasrc", "data_source_url"], ["intro", "project_intro"]]
+          .forEach(([el, k]) => { payload[k] = $("#e-" + el).value.trim() ? editBase[k] : null; });
       }
       return locked(editMsg, async () => {
         const res = await updateApp(id, managePin, payload, editBase.updated_at);
@@ -832,12 +852,16 @@
   function startAutoRefresh(firstLoadOk) {
     if (!useSupabase) return; // 데모 모드는 받아올 곳이 없다
     let last = firstLoadOk ? snapshot() : null;
+    let loading = false;
     setInterval(async () => {
-      if (busyNow()) return;
+      if (loading || busyNow()) return; // 느린 연결에서는 앞의 답을 먼저 기다린다
+      loading = true;
       try {
-        await loadApps();
+        if (!(await loadApps())) return;
       } catch (e) {
         return; // 잠깐 끊긴 것일 수 있으니 조용히 넘기고 다음 회차에 다시 시도
+      } finally {
+        loading = false;
       }
       if (busyNow()) return; // 받아오는 사이에 입력을 시작했을 수 있다
       const now = snapshot();
