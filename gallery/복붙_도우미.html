@@ -31,21 +31,21 @@ create table if not exists public.apps (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   assignment   text not null check (assignment in (
-                 &#x27;1일차 MBTI 페이지&#x27;,
-                 &#x27;2일차 인구 대시보드&#x27;,
-                 &#x27;3일차 AI 채팅앱&#x27;,
-                 &#x27;4일차 머신러닝 프로젝트&#x27;,
-                 &#x27;5일차 최종 프로젝트&#x27;
+                 '1일차 MBTI 페이지',
+                 '2일차 인구 대시보드',
+                 '3일차 AI 채팅앱',
+                 '4일차 머신러닝 프로젝트',
+                 '5일차 최종 프로젝트'
                )),
   nickname     text not null check (char_length(nickname) between 1 and 20),
-  url          text not null check (url ~ &#x27;^https://&#x27; and char_length(url) &lt;= 300),
+  url          text not null check (url ~ '^https://' and char_length(url) &lt;= 300),
   description  text not null check (char_length(description) between 1 and 100),
   likes        integer not null default 0 check (likes &gt;= 0),
 
   -- 최종 프로젝트 상세 항목 (2026-07-24 추가 · 모두 선택 입력)
   project_topic   text check (project_topic   is null or char_length(project_topic)   between 1 and 60),
   data_used       text check (data_used       is null or char_length(data_used)       between 1 and 120),
-  data_source_url text check (data_source_url is null or (data_source_url ~ &#x27;^https://&#x27; and char_length(data_source_url) &lt;= 300)),
+  data_source_url text check (data_source_url is null or (data_source_url ~ '^https://' and char_length(data_source_url) &lt;= 300)),
   project_intro   text check (project_intro   is null or char_length(project_intro)   between 1 and 300)
 );
 
@@ -88,24 +88,24 @@ revoke all on table public.apps, public.feedback, public.app_secrets from public
 grant select on table public.apps, public.feedback to anon, authenticated;
 grant insert on table public.feedback to anon, authenticated;
 
-drop policy if exists &quot;apps_public_select&quot; on public.apps;
-drop policy if exists &quot;apps_public_insert&quot; on public.apps;
-drop policy if exists &quot;feedback_public_select&quot; on public.feedback;
-drop policy if exists &quot;feedback_public_insert&quot; on public.feedback;
+drop policy if exists "apps_public_select" on public.apps;
+drop policy if exists "apps_public_insert" on public.apps;
+drop policy if exists "feedback_public_select" on public.feedback;
+drop policy if exists "feedback_public_insert" on public.feedback;
 
-create policy &quot;apps_public_select&quot; on public.apps
+create policy "apps_public_select" on public.apps
   for select using (true);
 
-create policy &quot;feedback_public_select&quot; on public.feedback
+create policy "feedback_public_select" on public.feedback
   for select using (true);
 
-create policy &quot;feedback_public_insert&quot; on public.feedback
+create policy "feedback_public_insert" on public.feedback
   for insert with check (true);
 
 -- ============================================================
 -- 작품 등록 · 수정 · 삭제 함수 (숫자 4자리 비밀번호)
 -- - 비밀번호가 틀려도 오류(raise)를 내지 않고 결과로 알려 준다.
---   오류를 내면 &#x27;틀린 횟수&#x27; 기록까지 함께 취소되기 때문이다.
+--   오류를 내면 '틀린 횟수' 기록까지 함께 취소되기 때문이다.
 -- - 5번 틀리면 그 작품은 10분 동안 잠긴다.
 -- ============================================================
 
@@ -114,7 +114,7 @@ create or replace function public.check_app_pin(p_app_id uuid, p_pin text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = &#x27;&#x27;
+set search_path = ''
 as $$
 declare
   s public.app_secrets%rowtype;
@@ -124,31 +124,31 @@ begin
   select * into s from public.app_secrets where app_id = p_app_id for update;
   if not found then
     if exists (select 1 from public.apps where id = p_app_id) then
-      return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;no_pin&#x27;);
+      return jsonb_build_object('ok', false, 'reason', 'no_pin');
     end if;
-    return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;not_found&#x27;);
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
   end if;
 
   if s.locked_until is not null and s.locked_until &gt; now() then
-    return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;locked&#x27;,
-      &#x27;minutes&#x27;, ceil(extract(epoch from (s.locked_until - now())) / 60)::integer);
+    return jsonb_build_object('ok', false, 'reason', 'locked',
+      'minutes', ceil(extract(epoch from (s.locked_until - now())) / 60)::integer);
   end if;
 
-  if p_pin is not null and p_pin ~ &#x27;^[0-9]{4}$&#x27;
+  if p_pin is not null and p_pin ~ '^[0-9]{4}$'
      and extensions.crypt(p_pin, s.pin_hash) = s.pin_hash then
     update public.app_secrets set fail_count = 0, locked_until = null where app_id = p_app_id;
-    return jsonb_build_object(&#x27;ok&#x27;, true);
+    return jsonb_build_object('ok', true);
   end if;
 
   if s.fail_count + 1 &gt;= max_fail then
     update public.app_secrets
-       set fail_count = 0, locked_until = now() + interval &#x27;10 minutes&#x27;
+       set fail_count = 0, locked_until = now() + interval '10 minutes'
      where app_id = p_app_id;
-    return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;locked&#x27;, &#x27;minutes&#x27;, 10);
+    return jsonb_build_object('ok', false, 'reason', 'locked', 'minutes', 10);
   end if;
 
   update public.app_secrets set fail_count = s.fail_count + 1, locked_until = null where app_id = p_app_id;
-  return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;wrong_pin&#x27;, &#x27;left&#x27;, max_fail - s.fail_count - 1);
+  return jsonb_build_object('ok', false, 'reason', 'wrong_pin', 'left', max_fail - s.fail_count - 1);
 end;
 $$;
 
@@ -160,13 +160,13 @@ create or replace function public.submit_app(
 returns jsonb
 language plpgsql
 security definer
-set search_path = &#x27;&#x27;
+set search_path = ''
 as $$
 declare
   a public.apps%rowtype;
 begin
-  if p_pin is null or p_pin !~ &#x27;^[0-9]{4}$&#x27; then
-    return jsonb_build_object(&#x27;ok&#x27;, false, &#x27;reason&#x27;, &#x27;bad_pin&#x27;);
+  if p_pin is null or p_pin !~ '^[0-9]{4}$' then
+    return jsonb_build_object('ok', false, 'reason', 'bad_pin');
   end if;
   insert into public.apps (assignment, nickname, url, description,
                            project_topic, data_used, data_source_url, project_intro)
@@ -174,8 +174,8 @@ begin
           p_project_topic, p_data_used, p_data_source_url, p_project_intro)
   returning * into a;
   insert into public.app_secrets (app_id, pin_hash)
-  values (a.id, extensions.crypt(p_pin, extensions.gen_salt(&#x27;bf&#x27;, 8)));
-  return jsonb_build_object(&#x27;ok&#x27;, true, &#x27;app&#x27;, to_jsonb(a));
+  values (a.id, extensions.crypt(p_pin, extensions.gen_salt('bf', 8)));
+  return jsonb_build_object('ok', true, 'app', to_jsonb(a));
 end;
 $$;
 
@@ -184,7 +184,7 @@ create or replace function public.verify_app_pin(p_app_id uuid, p_pin text)
 returns jsonb
 language sql
 security definer
-set search_path = &#x27;&#x27;
+set search_path = ''
 as $$
   select public.check_app_pin(p_app_id, p_pin);
 $$;
@@ -193,26 +193,30 @@ $$;
 create or replace function public.update_app(
   p_app_id uuid, p_pin text, p_assignment text, p_nickname text, p_url text, p_description text,
   p_project_topic text default null, p_data_used text default null,
-  p_data_source_url text default null, p_project_intro text default null)
+  p_data_source_url text default null, p_project_intro text default null,
+  p_seen_at timestamptz default null)
 returns jsonb
 language plpgsql
 security definer
-set search_path = &#x27;&#x27;
+set search_path = ''
 as $$
 declare
   r jsonb;
   a public.apps%rowtype;
 begin
   r := public.check_app_pin(p_app_id, p_pin);
-  if not (r-&gt;&gt;&#x27;ok&#x27;)::boolean then return r; end if;
+  if not (r-&gt;&gt;'ok')::boolean then return r; end if;
   update public.apps
      set assignment = p_assignment, nickname = p_nickname, url = p_url, description = p_description,
          project_topic = p_project_topic, data_used = p_data_used,
          data_source_url = p_data_source_url, project_intro = p_project_intro,
          updated_at = clock_timestamp()
    where id = p_app_id
+     -- 다른 창에서 먼저 고쳤으면 덮어쓰지 않는다
+     and (p_seen_at is null or updated_at = p_seen_at)
   returning * into a;
-  return jsonb_build_object(&#x27;ok&#x27;, true, &#x27;app&#x27;, to_jsonb(a));
+  if not found then return jsonb_build_object('ok', false, 'reason', 'changed'); end if;
+  return jsonb_build_object('ok', true, 'app', to_jsonb(a));
 end;
 $$;
 
@@ -221,26 +225,26 @@ create or replace function public.delete_app(p_app_id uuid, p_pin text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = &#x27;&#x27;
+set search_path = ''
 as $$
 declare
   r jsonb;
 begin
   r := public.check_app_pin(p_app_id, p_pin);
-  if not (r-&gt;&gt;&#x27;ok&#x27;)::boolean then return r; end if;
+  if not (r-&gt;&gt;'ok')::boolean then return r; end if;
   delete from public.apps where id = p_app_id;
-  return jsonb_build_object(&#x27;ok&#x27;, true);
+  return jsonb_build_object('ok', true);
 end;
 $$;
 
 revoke all on function public.check_app_pin(uuid, text) from public, anon, authenticated;
 revoke all on function public.submit_app(text, text, text, text, text, text, text, text, text) from public;
 revoke all on function public.verify_app_pin(uuid, text) from public;
-revoke all on function public.update_app(uuid, text, text, text, text, text, text, text, text, text) from public;
+revoke all on function public.update_app(uuid, text, text, text, text, text, text, text, text, text, timestamptz) from public;
 revoke all on function public.delete_app(uuid, text) from public;
 grant execute on function public.submit_app(text, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.verify_app_pin(uuid, text) to anon, authenticated;
-grant execute on function public.update_app(uuid, text, text, text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.update_app(uuid, text, text, text, text, text, text, text, text, text, timestamptz) to anon, authenticated;
 grant execute on function public.delete_app(uuid, text) to anon, authenticated;
 
 -- ============================================================
@@ -255,7 +259,7 @@ create or replace function public.increment_likes(p_app_id uuid)
 returns integer
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   new_likes integer;
@@ -266,7 +270,7 @@ begin
   returning likes into new_likes;
 
   if new_likes is null then
-    raise exception &#x27;app not found: %&#x27;, p_app_id;
+    raise exception 'app not found: %', p_app_id;
   end if;
 
   return new_likes;
@@ -300,7 +304,7 @@ create trigger trg_force_likes_zero
   for each row execute function public.force_likes_zero();
 
 -- 방금 만든 함수를 앱(Data API)이 바로 알아보게 한다
-notify pgrst, &#x27;reload schema&#x27;;
+notify pgrst, 'reload schema';
 </pre>
 </section><section>
   <div class="head"><h2>config.js</h2><span class="note">그다음 단계 — SUPABASE_URL·KEY 두 값만 채워서 저장 (publishable 키만, secret 금지)</span><button onclick="copyIt(this)">📋 전체 복사</button></div>

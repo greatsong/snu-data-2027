@@ -174,7 +174,8 @@ $$;
 create or replace function public.update_app(
   p_app_id uuid, p_pin text, p_assignment text, p_nickname text, p_url text, p_description text,
   p_project_topic text default null, p_data_used text default null,
-  p_data_source_url text default null, p_project_intro text default null)
+  p_data_source_url text default null, p_project_intro text default null,
+  p_seen_at timestamptz default null)
 returns jsonb
 language plpgsql
 security definer
@@ -192,7 +193,10 @@ begin
          data_source_url = p_data_source_url, project_intro = p_project_intro,
          updated_at = clock_timestamp()
    where id = p_app_id
+     -- 다른 창에서 먼저 고쳤으면 덮어쓰지 않는다
+     and (p_seen_at is null or updated_at = p_seen_at)
   returning * into a;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'changed'); end if;
   return jsonb_build_object('ok', true, 'app', to_jsonb(a));
 end;
 $$;
@@ -217,11 +221,11 @@ $$;
 revoke all on function public.check_app_pin(uuid, text) from public, anon, authenticated;
 revoke all on function public.submit_app(text, text, text, text, text, text, text, text, text) from public;
 revoke all on function public.verify_app_pin(uuid, text) from public;
-revoke all on function public.update_app(uuid, text, text, text, text, text, text, text, text, text) from public;
+revoke all on function public.update_app(uuid, text, text, text, text, text, text, text, text, text, timestamptz) from public;
 revoke all on function public.delete_app(uuid, text) from public;
 grant execute on function public.submit_app(text, text, text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.verify_app_pin(uuid, text) to anon, authenticated;
-grant execute on function public.update_app(uuid, text, text, text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.update_app(uuid, text, text, text, text, text, text, text, text, text, timestamptz) to anon, authenticated;
 grant execute on function public.delete_app(uuid, text) to anon, authenticated;
 
 -- ============================================================
@@ -236,7 +240,7 @@ create or replace function public.increment_likes(p_app_id uuid)
 returns integer
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   new_likes integer;

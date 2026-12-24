@@ -110,23 +110,30 @@
   // ---------------------------------------------------------
   let appsCache = []; // 실제 모드에서 feedback을 합쳐 캐싱
 
+  // 늦게 도착한 옛 응답이 새 내용을 덮지 않게 번호를 매긴다
+  let loadSeq = 0;
   async function loadApps() {
     if (!useSupabase) {
       // 데모: likes 내림차순 정렬은 하지 않고 등록순 유지(참신함)
       appsCache = demoApps;
       return demoApps;
     }
+    loadSeq += 1;
+    const seq = loadSeq;
     const { data: apps, error: appsErr } = await requireClient()
       .from("apps")
       .select("*")
       .order("created_at", { ascending: false });
+    if (seq !== loadSeq) return appsCache; // 기다리는 사이 더 새로운 내용이 생겼다
     if (appsErr) throw appsErr;
 
     const { data: fbRows, error: fbErr } = await supabaseClient
       .from("feedback")
       .select("*")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: false }); // 한 번에 받는 줄 수를 넘어도 최신 글이 남게
+    if (seq !== loadSeq) return appsCache;
     if (fbErr) throw fbErr;
+    (fbRows || []).reverse(); // 화면에는 먼저 쓴 글부터
 
     const fbByApp = {};
     (fbRows || []).forEach((row) => {
@@ -175,6 +182,7 @@
       return { ok: true, app: newApp };
     }
     const res = await callRpc("submit_app", { p_pin: pin, ...toRpcArgs(payload) });
+    loadSeq += 1;
     if (res.ok && !appsCache.some((a) => a.id === res.app.id)) {
       appsCache.unshift({ ...res.app, feedback: [] });
     }
@@ -186,16 +194,17 @@
     return callRpc("verify_app_pin", { p_app_id: appId, p_pin: pin });
   }
 
-  async function updateApp(appId, pin, payload) {
+  async function updateApp(appId, pin, payload, seenAt) {
     let res;
     if (!useSupabase) {
       res = demoCheck(appId, pin);
       if (!res.ok) return res;
       res = { ok: true, app: payload };
     } else {
-      res = await callRpc("update_app", { p_app_id: appId, p_pin: pin, ...toRpcArgs(payload) });
+      res = await callRpc("update_app", { p_app_id: appId, p_pin: pin, p_seen_at: seenAt || null, ...toRpcArgs(payload) });
       if (!res.ok) return res;
     }
+    loadSeq += 1;
     const app = appsCache.find((a) => a.id === appId);
     if (app) {
       WORK_FIELDS.forEach((k) => { app[k] = res.app[k] || null; });
@@ -212,6 +221,7 @@
     } else {
       res = await callRpc("delete_app", { p_app_id: appId, p_pin: pin });
     }
+    loadSeq += 1;
     if (res.ok || res.reason === "not_found") {
       const i = appsCache.findIndex((a) => a.id === appId);
       if (i >= 0) appsCache.splice(i, 1);
@@ -226,6 +236,7 @@
       case "wrong_pin": return `비밀번호가 달라요. ${res.left}번 더 틀리면 10분 동안 잠겨요.`;
       case "locked": return `여러 번 틀려서 잠겼어요. ${res.minutes}분쯤 뒤에 다시 시도하거나 강사에게 말씀해주세요.`;
       case "no_pin": return "비밀번호 없이 올라온 작품이라 여기서는 고칠 수 없어요. 강사에게 말씀해주세요.";
+      case "changed": return "다른 창에서 먼저 고친 내용이 있어요. 이 창을 닫고 다시 열어 고쳐주세요.";
       case "not_found": return "이미 지워진 작품이에요.";
       default: return "처리하지 못했어요. 잠시 후 다시 시도해주세요.";
     }
@@ -240,6 +251,7 @@
     }
     const { data, error } = await requireClient().rpc("increment_likes", { p_app_id: appId });
     if (error) throw error;
+    loadSeq += 1;
     const app = appsCache.find((a) => a.id === appId);
     if (app) app.likes = data;
     return data;
@@ -256,6 +268,7 @@
       .from("feedback")
       .insert([{ app_id: appId, nickname, content }]);
     if (error) throw error;
+    loadSeq += 1;
     const app = appsCache.find((a) => a.id === appId);
     if (app) app.feedback.push({ nickname, content });
   }
@@ -312,6 +325,16 @@
       return true;
     });
 
+    // 카드를 새로 그려도 쓰던 피드백은 남긴다
+    const drafts = new Map();
+    $all(".card", gridEl).forEach((c) => {
+      drafts.set(c.dataset.appId, {
+        open: $("details.feedback-block", c).open,
+        nickname: $(".fb-nickname", c).value,
+        content: $(".fb-content", c).value,
+      });
+    });
+
     gridEl.innerHTML = "";
     countEl.textContent = `총 ${filtered.length}개 작품`;
     emptyEl.hidden = filtered.length > 0;
@@ -362,6 +385,12 @@
       renderFeedbackList(fbListEl, app.feedback);
 
       const fbForm = node.querySelector(".fb-form");
+      const draft = drafts.get(String(app.id));
+      if (draft) {
+        node.querySelector("details.feedback-block").open = draft.open;
+        fbForm.querySelector(".fb-nickname").value = draft.nickname;
+        fbForm.querySelector(".fb-content").value = draft.content;
+      }
       const fbMsg = node.querySelector(".fb-msg");
       fbForm.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -421,6 +450,7 @@
 
   // 최종 프로젝트 상세 블록 — 값이 하나도 없으면 null 반환
   function buildProjectInfo(app) {
+    if (app.assignment !== FINAL_ASSIGNMENT) return null;
     const rows = [
       ["📌 주제", app.project_topic],
       ["📊 데이터", app.data_used],
@@ -512,6 +542,13 @@
     });
   }
 
+  // 방금 올리거나 고친 작품이 걸러져 안 보이면 그 일차로 바꿔 준다
+  function revealAssignment(assignment) {
+    if (filterAssignment === "all" || filterAssignment === assignment) return;
+    filterAssignment = assignment;
+    $all("#assignmentFilter .chip-btn").forEach((b) => b.classList.toggle("active", b.dataset.assignment === assignment));
+  }
+
   function initFilters() {
     $all("#assignmentFilter .chip-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -556,10 +593,10 @@
     const dataUsed = v("data");
     const dataSrc = v("datasrc");
     const intro = v("intro");
-    if (!topic || !dataUsed || !dataSrc || !intro) {
-      return { error: "최종 프로젝트는 주제·사용한 데이터·데이터 출처·소개를 모두 입력해주세요." };
+    if (!topic || !dataUsed || !intro) {
+      return { error: "최종 프로젝트는 주제·사용한 데이터·소개를 모두 입력해주세요." };
     }
-    if (!isHttpsUrl(dataSrc)) {
+    if (dataSrc && !isHttpsUrl(dataSrc)) {
       return { error: "데이터 출처 링크는 https:// 로 시작하는 올바른 주소여야 해요." };
     }
     if (topic.length > 60 || dataUsed.length > 120 || dataSrc.length > 300 || intro.length > 300) {
@@ -570,7 +607,7 @@
     }
     payload.project_topic = topic;
     payload.data_used = dataUsed;
-    payload.data_source_url = dataSrc;
+    payload.data_source_url = dataSrc || null; // 직접 모은 자료면 비워 둔다
     payload.project_intro = intro;
     return { payload };
   }
@@ -611,6 +648,7 @@
         showFormMsg(msgEl, useSupabase
           ? "게시 완료! 갤러리 탭에서 확인해보세요. 고치거나 지울 때는 방금 정한 숫자 4자리가 필요해요."
           : "연습 모드로 올렸어요. 지금은 이 화면에서만 보이고, 새로고침하면 사라져요.", "ok");
+        revealAssignment(payload.assignment);
         renderGallery();
       } catch (err) {
         console.error(err);
@@ -626,6 +664,7 @@
   // ---------------------------------------------------------
   let manageId = null;   // 지금 창에서 다루는 작품
   let managePin = "";    // 확인을 통과한 비밀번호 (창을 닫으면 지운다)
+  let editBase = null;   // 수정 창을 열 때의 작품 내용
 
   function openManage(appId) {
     const app = appsCache.find((a) => a.id === appId);
@@ -682,6 +721,7 @@
     dialog.addEventListener("close", () => {
       manageId = null;
       managePin = "";
+      editBase = null;
       pinForm.reset();
       editForm.reset();
     });
@@ -702,9 +742,12 @@
           $("#m-pin").value = "";
           return showFormMsg(pinMsg, pinMessage(res), "error");
         }
+        await loadApps(); // 가장 최근 내용을 고치게 한다
+        if (manageId !== id) return;
         const app = appsCache.find((a) => a.id === id);
         if (!app) return showFormMsg(pinMsg, pinMessage({ reason: "not_found" }), "error");
         managePin = pin;
+        editBase = { ...app };
         fillEditForm(app);
         pinForm.hidden = true;
         editForm.hidden = false;
@@ -716,9 +759,14 @@
       const id = manageId;
       const { payload, error } = readWork("e-");
       if (error) return showFormMsg(editMsg, error, "error");
+      if (payload.assignment !== FINAL_ASSIGNMENT) {
+        // 일차를 잘못 바꿔도 상세 항목은 보관한다 (화면에는 5일차일 때만 보인다)
+        ["project_topic", "data_used", "data_source_url", "project_intro"].forEach((k) => { payload[k] = editBase[k]; });
+      }
       return locked(editMsg, async () => {
-        const res = await updateApp(id, managePin, payload);
+        const res = await updateApp(id, managePin, payload, editBase.updated_at);
         if (res.ok) {
+          revealAssignment(payload.assignment);
           renderGallery();
           if (manageId === id) dialog.close();
           return toast("고쳤어요.");
@@ -781,9 +829,9 @@
     return appsCache.map((a) => [a.id, a.updated_at || "", a.likes, a.feedback ? a.feedback.length : 0].join(":")).join("|");
   }
 
-  function startAutoRefresh() {
+  function startAutoRefresh(firstLoadOk) {
     if (!useSupabase) return; // 데모 모드는 받아올 곳이 없다
-    let last = snapshot();
+    let last = firstLoadOk ? snapshot() : null;
     setInterval(async () => {
       if (busyNow()) return;
       try {
@@ -791,6 +839,7 @@
       } catch (e) {
         return; // 잠깐 끊긴 것일 수 있으니 조용히 넘기고 다음 회차에 다시 시도
       }
+      if (busyNow()) return; // 받아오는 사이에 입력을 시작했을 수 있다
       const now = snapshot();
       if (now === last) return;
       last = now;
@@ -810,11 +859,11 @@
     } catch (e) {
       console.error("데이터 로딩 실패:", e);
       countEl.textContent = "작품을 불러오지 못했어요. 새로고침해 보고, 계속 안 되면 강사에게 알려주세요.";
-      startAutoRefresh(); // 연결이 돌아오면 저절로 채워진다
+      startAutoRefresh(false); // 연결이 돌아오면 저절로 채워진다
       return;             // '아직 올라온 작품이 없어요'로 잘못 보이지 않게 여기서 멈춘다
     }
     renderGallery();
-    startAutoRefresh();
+    startAutoRefresh(true);
   }
 
   document.addEventListener("DOMContentLoaded", init);
