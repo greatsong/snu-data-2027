@@ -450,9 +450,10 @@ else:
   <div class="callout tip">
     <div class="h">🌱 개인 프로젝트로 응용 — 표만 바꾸면 앱이 바뀌어요</div>
     <ul>
-      <li>머리글과 입력창만 바꾸면 그대로 다른 앱: <b>카페 어디 갈까</b>(메뉴 목록만 카페 이름으로 · 잔소리는 "그 카페, 3일 전에도 가셨는데"로) · <b>행사 신청</b>(이름·인원·연락방법) · <b>독서/운동 기록장</b>(날짜·항목·메모) · <b>수업 피드백 설문</b>(이름·별점·의견)</li>
+      <li>머리글과 입력창만 바꾸면 그대로 다른 앱: <b>카페 어디 갈까</b>(메뉴 목록만 카페 이름으로 · 잔소리는 "그 카페, 3일 전에도 가셨는데"로) · <b>행사 신청</b>(별명·인원) · <b>독서/운동 기록장</b>(날짜·항목·메모) · <b>수업 피드백 설문</b>(별명·별점·의견)</li>
       <li>"또 하시게요?" 잔소리 원리도 재사용: <b>운동 빼먹은 날 잔소리 · 지출 많은 주 경고</b> 같은 변주가 전부 같은 뼈대</li>
       <li>저장 뼈대(<code>SHEET_URL</code>로 보내고 받기)는 <b>그대로 재사용</b> · 오늘 배운 진짜 재산</li>
+      <li>이 시트는 <b>주소를 아는 사람이면 전체 기록을 읽을 수 있어요</b> → 실명·연락처·실제 설문 응답은 넣지 않기</li>
     </ul>
   </div>
   <div class="callout warn">
@@ -503,7 +504,7 @@ alter table votes enable row level security;
 grant select, insert on table votes to anon;
 -- 3) 허락할 행동을 규칙(정책)으로 적기 · 고치기와 지우기는 막힌 채
 create policy "votes_read" on votes for select to anon using (true);
-create policy "votes_write" on votes for insert to anon with check (true);</pre></div><code>Success. No rows returned</code>가 나오면 성공 — 테이블 <code>votes</code>(열 <code>name</code>·<code>times</code>)가 생기고, 잠금(RLS)은 켜 둔 채 <b>읽기와 쓰기만</b> 열립니다. 이름은 꼭 <code>votes</code>처럼 글자로(<code>260722</code> 같은 숫자만 X) · (클릭으로 만들고 싶으면 <b>Table Editor → New table</b>도 되지만 <b>열 이름 오타에 주의</b> — 프롬프트와 정확히 <code>name</code>·<code>times</code>)</li>
+create policy "votes_write" on votes for insert to anon with check (true);</pre></div><code>Success. No rows returned</code>가 나오면 성공 — 테이블 <code>votes</code>(열 <code>name</code>·<code>times</code>)가 생기고, 잠금(RLS)은 켜 둔 채 <b>읽기와 쓰기만</b> 열립니다. 이름은 꼭 <code>votes</code>처럼 글자로(<code>260722</code> 같은 숫자만 X) · (클릭으로 만들고 싶으면 <b>Table Editor → New table</b>도 되지만 <b>열 이름 오타에 주의</b> — 프롬프트와 정확히 <code>name</code>·<code>times</code> · 그때도 위 <code>1)</code>부터 끝까지는 SQL로 실행해야 앱에서 열려요)</li>
     <li><span class="st">URL·키 복사</span><br><b>Settings → API Keys</b>에서 <b>publishable 키</b>(예전 이름: anon public · <code>sb_publishable_</code>로 시작 · 옛 <b>anon</b> 키는 2027년 초부터 폐지 예정이라 쓰지 않기)를, <b>Settings → Data API</b>에서 <b>API URL</b>을 복사. 문자열 2개, 이게 전부! <b>URL은 반드시 <code>.supabase.co</code>에서 끝나야 함</b> — 혹시 뒤에 <code>/rest/v1</code> 같은 게 붙어 있으면 그 부분은 지우고 <code>https://xxxx.supabase.co</code>까지만 붙여넣기 (안 지우면 나중에 <code>PGRST125 Invalid path</code> 에러) · (화면 구성은 조금씩 바뀔 수 있어요 — 못 찾으면 AI에게 물어보기)</li>
   </ol>
   <div class="callout check">
@@ -528,7 +529,7 @@ create policy "votes_write" on votes for insert to anon with check (true);</pre>
   <div class="codewrap code"><span class="label">.streamlit/secrets.toml — 딱 두 줄</span><pre>SUPABASE_URL = "https://xxxx.supabase.co"
 SUPABASE_KEY = "여기에_publishable_키_붙여넣기"</pre></div>
   <ul>
-    <li>구글시트는 JSON 10여 줄이 필요했지만 → Supabase는 <b>2줄</b>. 배포 시 스트림릿 <b>Settings → Secrets</b>에 동일 붙여넣기</li>
+    <li>구글 시트는 주소 <b>한 줄</b>, Supabase는 주소와 키 <b>두 줄</b>. 배포 시 스트림릿 <b>Settings → Secrets</b>에 동일 붙여넣기</li>
     <li>requirements.txt엔 <code>supabase</code> 한 줄이면 충분 — 스트림릿·판다스·넘파이는 기본 설치, 버전 숫자는 안 적음</li>
   </ul>
 
@@ -538,7 +539,7 @@ SUPABASE_KEY = "여기에_publishable_키_붙여넣기"</pre></div>
 - Supabase를 데이터 저장소로 써.
   접속 정보는 비밀 금고(secrets)의 SUPABASE_URL, SUPABASE_KEY에서 불러와.
 - 저장 테이블 이름은 votes, 열은 name(text), times(text)야.
-- 화면에 이름 입력창과 '가능한 시간' 다중 선택, '제출' 버튼을 둬.
+- 화면에 이름(별명) 입력창과 '가능한 시간' 다중 선택, '제출' 버튼을 둬.
 - 제출을 누르면 그 사람의 이름과 가능시간을 votes 테이블에 한 줄 추가해줘.
 - 아래에는 지금까지 제출된 전체 명단을 읽어 와 표로 보여줘.
 - 필요한 라이브러리 목록(requirements.txt)도 같이 줘.
@@ -572,7 +573,7 @@ st.write("모두가 편한 시간을 함께 찾아봐요 😊")
 ]
 
 # ── 입력 폼 ────────────────────────────────────
-이름 = st.text_input("이름을 입력해주세요")
+이름 = st.text_input("이름(별명)을 입력해주세요")
 선택시간 = st.multiselect("가능한 시간을 모두 골라주세요", 시간목록)
 
 if st.button("제출"):
@@ -866,397 +867,124 @@ st.caption(f"※ 학습에는 관측일수가 충분한 {min_year}~{max_year}년
     </ul>
   </div>
 
-  <h3>4-4. 한 걸음 더 (추가 학습) — 영화 흥행 예측기 (①②③)</h3>
+  <h3>4-4. 한 걸음 더 (선택 · 20분) — 첫 달 관객으로 최종 관객 맞히기 (①②③)</h3>
   <div class="callout tip">
-    <div class="h">🎬 왜 영화도 해 보나</div>
+    <div class="h">🎬 기온 예측기와 무엇이 다를까</div>
     <ul>
-      <li>기온 예측기는 입력이 <b>연도 하나</b> · 영화는 <b>여러 조건</b>(스크린수·상영횟수·첫날 관객)으로 예측 — <b>입력이 여럿</b>인 머신러닝을 경험</li>
-      <li>흥행 데이터는 <b>천만 영화 한 편이 판을 다 흔드는</b> 성질 · 그대로 학습하면 큰 영화에만 끌려감</li>
-      <li>기본판 완성 후엔 3일차 API 열쇠(<code>KOBIS_KEY</code>)를 다시 꺼내 <b>지금 상영 중인 영화</b>를 예측하는 앱으로 업그레이드</li>
-      <li>여유가 있으면 도전 · 시간이 빠듯하면 오늘 밤 숙제로</li>
+      <li>기온은 <b>연도 하나</b>로 예측했어요 · 이번엔 <b>첫 달 관객</b>과 <b>첫 달에 상영한 날수</b>, 두 가지로 예측해요</li>
+      <li>영화는 <b>이미 결과가 나와 있어요</b> → 몇 편을 시험용으로 숨겨 두면, 예측이 맞았는지 <b>바로 채점</b>할 수 있어요</li>
+      <li>여유가 있으면 도전 · 시간이 빠듯하면 오늘 밤 숙제로 (인증키는 필요 없어요)</li>
     </ul>
   </div>
   <ul>
-    <li>데이터 = <b>예제 저장소 주소 그대로</b>(<code>kobis.csv</code> · 최근 개봉한 영화들 · 원자료는 영화진흥위원회 <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">kobis.or.kr</a>) — 다운로드 없이 주소로 바로 불러오기</li>
-    <li>열 = 영화명·개봉일·스크린수·상영횟수·순위·<b>관객수</b>(첫날)·<b>최종관객</b> · 목표 = 초반 지표로 <b>최종관객 예측</b></li>
+    <li>데이터 = 2024년 1월~2026년 3월에 개봉한 영화 <b>1,043편</b> · 원자료는 영화진흥위원회(<a href="https://www.kobis.or.kr" target="_blank" rel="noopener">kobis.or.kr</a>) 월별 상위 100편</li>
+    <li>열 = 영화명 · 개봉일 · <b>첫달일수</b>(개봉한 달에 상영한 날수) · <b>첫달관객</b> · <b>최종관객</b>(월별 상위 100편에 든 달의 관객을 더한 값)</li>
   </ul>
-  <div class="codewrap code"><span class="label">requirements.txt</span><pre>scikit-learn</pre></div>
-  <div class="codewrap prompt"><span class="label">① 샘플 프롬프트</span><pre>스트림릿(streamlit) '영화 흥행 예측기' 앱 하나(main.py)를 만들어줘. 조건:
+  <div class="codewrap code"><span class="label">requirements.txt</span><pre>scikit-learn
+plotly</pre></div>
+  <div class="codewrap prompt"><span class="label">① 샘플 프롬프트</span><pre>스트림릿(streamlit) '첫 달 관객으로 최종 관객 맞히기' 앱 하나(main.py)를 만들어줘. 조건:
 
-- 데이터는 이 주소에서 불러와(최근 개봉한 영화들이야.
-  열 이름은 영화명, 개봉일, 스크린수, 상영횟수, 순위, 관객수, 최종관객
-  — '관객수'가 개봉 첫날 관객이고, '최종관객'이 마지막까지의 누적 관객이야):
-  https://raw.githubusercontent.com/greatsong/modudata/main/data/kobis.csv
-- 스크린수, 상영횟수, 첫날 관객수(관객수 열)로 최종관객을 예측하는
-  선형회귀 모델을 scikit-learn으로 만들어줘.
-- 흥행 숫자는 편차가 아주 커서 몇몇 대박 영화가 결과를 좌우해.
-  그러니 입력과 정답을 로그로 바꿔서 학습하고, 예측값은 다시 원래 크기로 되돌려 보여줘.
-- 화면 위에 R²(결정계수) 값을 카드로 보여주고, 이 값이 뭔지 한 줄로 설명해줘.
-- 예측 방법은 두 가지 중에 고를 수 있게 해줘.
-  하나는 데이터에 있는 영화 목록에서 하나를 고르면(드롭다운, 제목을 입력해 검색되게)
-  그 영화의 스크린수·상영횟수·첫날 관객수가 자동으로 들어가서
-  예측 최종관객과 실제 최종관객을 나란히 비교해 주는 방식,
-  다른 하나는 세 숫자를 슬라이더나 입력창으로 직접 넣는 방식이야.
-- 예측 최종관객은 크게 보여줘.
+- 데이터는 이 주소에서 불러와:
+  https://raw.githubusercontent.com/greatsong/modudata/main/data/movies_first_month.csv
+  열 이름은 영화명, 개봉일, 첫달일수, 첫달관객, 최종관객이야.
+- 첫달관객과 첫달일수로 최종관객을 예측하는 선형회귀 모델을 scikit-learn으로 만들어줘.
+- 관객 수는 영화마다 차이가 아주 커. 첫달관객과 최종관객은 로그로 바꿔서 학습하고,
+  예측값은 다시 원래 크기로 되돌려 보여줘.
+- 영화의 20%는 시험용으로 따로 떼어 두고 학습에 쓰지 마(random_state는 42).
+  시험용 영화로 구한 R²(결정계수)를 카드로 보여주고, 뜻을 한 줄로 설명해줘.
+- 시험용 영화 가운데 하나를 드롭다운에서 고르면(관객이 많은 순서로)
+  예측한 최종 관객과 실제 최종 관객을 나란히 보여줘.
+- 시험용 영화 전체를 plotly 산점도로 그려줘. 가로는 실제, 세로는 예측, 두 축 모두 로그 눈금.
+  정확히 맞힌 자리를 점선으로 긋고, 고른 영화는 빨간 별로 표시해줘.
 - 필요한 라이브러리 목록(requirements.txt)도 같이 줘.
   버전 숫자 없이 이름만, 스트림릿·판다스·넘파이는 기본 설치라 빼고.
-- 한국어 라벨, 따뜻한 톤, 초보자용 한국어 주석. main.py 전체 코드를 한 번에 줘.</pre></div>
-  <ul>
-    <li>핵심 → 여기서도 <code>model.fit()</code> 한 줄 · 다만 <b>입력이 여러 개</b>이고 <b>로그로 바꿔</b> 학습</li>
-  </ul>
+- 한국어 라벨, 초보자용 한국어 주석. main.py 전체 코드를 한 번에 줘.</pre></div>
   <div class="codewrap code"><span class="label">② AI가 준 코드 (예시)</span><pre>import streamlit as st
 import pandas as pd
 import numpy as np
+import plotly.express as px
 from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import r2_score
 
-# ------------------------------
-# 페이지 기본 설정
-# ------------------------------
-st.set_page_config(page_title="영화 흥행 예측기", page_icon="🎬")
-st.title("🎬 영화 흥행 예측기")
-st.write("영화를 고르거나 숫자를 직접 넣으면 **최종 누적 관객수**를 예측해드려요!")
+st.set_page_config(page_title="영화 관객 예측기", page_icon="🎬")
+st.title("🎬 첫 달 관객으로 최종 관객 맞히기")
 
-# ------------------------------
-# 1) 데이터 불러오기 (캐시로 속도 향상)
-# ------------------------------
+# ── ① 수집: 주소에서 데이터 불러오기 ─────────
 @st.cache_data
 def load_data():
-    url = "https://raw.githubusercontent.com/greatsong/modudata/main/data/kobis.csv"
-    df = pd.read_csv(url)
-    return df
+    url = "https://raw.githubusercontent.com/greatsong/modudata/main/data/movies_first_month.csv"
+    return pd.read_csv(url)
 
 df = load_data()
 
-# ------------------------------
-# 2) 학습에 쓸 컬럼만 뽑고, 결측치 제거
-#    영화명은 나중에 '영화 골라서 예측'에 쓰려고 같이 남겨둬요
-# ------------------------------
-features = ["스크린수", "상영횟수", "관객수"]  # 관객수 = 개봉 첫날 관객
-target = "최종관객"
+# ── ② 전처리: 관객 수는 차이가 커서 로그로 눌러 준다 ─────────
+X = pd.DataFrame({
+    "첫달관객_로그": np.log1p(df["첫달관객"]),
+    "첫달일수": df["첫달일수"],
+})
+y = np.log1p(df["최종관객"])
 
-data = df[["영화명"] + features + [target]].dropna()
+# 영화의 20%는 시험용으로 따로 떼어 둔다 (학습에 쓰지 않는다)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# ------------------------------
-# 3) 로그 변환 (큰 편차 완화)
-#    log1p = log(1+x)  → 0이 있어도 안전하게 로그 처리 가능
-# ------------------------------
-X_log = np.log1p(data[features])
-y_log = np.log1p(data[target])
-
-# ------------------------------
-# 4) 선형회귀 모델 학습
-# ------------------------------
+# ── ③ 학습 ─────────
 model = LinearRegression()
-model.fit(X_log, y_log)
+model.fit(X_train, y_train)
 
-# 학습 데이터로 예측 후 R² 계산 (로그 스케일 기준)
-y_pred_log = model.predict(X_log)
-r2 = r2_score(y_log, y_pred_log)
+# ── ④ 평가: 처음 보는 시험용 영화로 점수 매기기 ─────────
+test = df.loc[X_test.index].copy()
+test["예측"] = np.expm1(model.predict(X_test)).round()   # expm1 = 로그를 원래 크기로 되돌리기
+r2 = r2_score(y_test, model.predict(X_test))
 
-# ------------------------------
-# 5) R² 카드로 보여주기
-# ------------------------------
-st.metric(label="모델의 R² (결정계수)", value=f"{r2:.3f}")
-st.caption("📌 R²는 모델이 실제 관객수 변화를 얼마나 잘 설명하는지 나타내는 지표예요 (1에 가까울수록 좋아요).")
+col1, col2 = st.columns(2)
+col1.metric("학습한 영화", f"{len(X_train):,}편")
+col2.metric("시험 점수 (R²)", f"{r2:.2f}")
+st.caption(f"R²는 1에 가까울수록 잘 맞는다는 뜻이에요. 학습에 쓰지 않은 영화 {len(test):,}편으로 매긴 점수예요.")
 
-st.divider()
+# ── ⑤ 예측: 시험용 영화를 골라 실제와 비교 ─────────
+st.subheader("🍿 영화를 골라 맞혀 보기")
+test = test.sort_values("최종관객", ascending=False)
+name = st.selectbox("영화 제목 (글자를 치면 찾아져요)", test["영화명"])
+movie = test[test["영화명"] == name].iloc[0]
 
-# ------------------------------
-# 6) 예측 방법 고르기
-# ------------------------------
-st.subheader("🎛️ 예측할 영화 정보를 입력해주세요")
+st.write(f"{movie['개봉일']} 개봉 · 첫 달 **{movie['첫달일수']}일** 동안 **{movie['첫달관객']:,}명**")
+c1, c2 = st.columns(2)
+c1.metric("예측한 최종 관객", f"{movie['예측']:,.0f}명")
+c2.metric("실제 최종 관객", f"{movie['최종관객']:,}명")
 
-mode = st.radio("예측 방법", ["영화 골라서 예측", "숫자 직접 입력"], horizontal=True)
-
-actual_final = None  # 실제 최종관객 (영화를 골랐을 때만 채워짐)
-
-if mode == "영화 골라서 예측":
-    # 드롭다운에 제목을 입력하면 목록이 걸러져요 (검색되는 드롭다운)
-    movie = st.selectbox("영화를 골라주세요", data["영화명"].tolist())
-    row = data[data["영화명"] == movie].iloc[0]
-    screen = row["스크린수"]
-    showings = row["상영횟수"]
-    first_day = row["관객수"]
-    actual_final = row["최종관객"]
-    st.caption(f"스크린수 {screen:,.0f} · 상영횟수 {showings:,.0f} · 첫날 관객 {first_day:,.0f}")
-else:
-    screen = st.slider("스크린수", min_value=1, max_value=3000, value=500, step=10)
-    showings = st.slider("상영횟수", min_value=1, max_value=50000, value=5000, step=100)
-    first_day = st.number_input("첫날 관객수", min_value=0, value=10000, step=1000)
-
-# ------------------------------
-# 7) 예측하기 (로그 → 원래 스케일로 복원)
-# ------------------------------
-input_log = np.log1p(pd.DataFrame(
-    [[screen, showings, first_day]], columns=features
-))
-
-pred_log = model.predict(input_log)[0]
-pred_final = np.expm1(pred_log)  # 로그 되돌리기 (expm1 = log1p의 역함수)
-
-# 음수 방지 (혹시 모를 경우 대비)
-pred_final = max(pred_final, 0)
-
-st.divider()
-st.subheader("🔮 예측 결과")
-
-if actual_final is not None:
-    # 영화를 골랐을 때는 예측과 실제를 나란히 비교
-    col1, col2 = st.columns(2)
-    col1.metric("예측 최종관객", f"{pred_final:,.0f} 명",
-                delta=f"{pred_final - actual_final:,.0f} 명 (실제와의 차이)")
-    col2.metric("실제 최종관객", f"{actual_final:,.0f} 명")
-    st.caption("※ 이미 학습에 쓴 영화라서, 처음 보는 영화보다 잘 맞는 편이에요.")
-else:
-    st.markdown(f"## 예상 최종 누적 관객수: **{pred_final:,.0f} 명**")
-
-st.info("💡 이 예측은 과거 영화 데이터를 바탕으로 한 추정치이며, 실제 흥행은 다양한 변수에 영향을 받아요!")</pre></div>
-  <div class="callout warn">
-    <div class="h">⚠️ 왜 로그로 바꿨을까 — 이상치와 척도</div>
+# ── 시험용 영화 전체를 한 장에 ─────────
+fig = px.scatter(
+    test, x="최종관객", y="예측", hover_name="영화명", log_x=True, log_y=True,
+    labels={"최종관객": "실제 최종 관객 (명)", "예측": "예측한 최종 관객 (명)"},
+)
+low, high = test["최종관객"].min(), test["최종관객"].max()
+fig.add_shape(type="line", x0=low, y0=low, x1=high, y1=high, line=dict(color="orange", dash="dash"))
+fig.add_scatter(
+    x=[movie["최종관객"]], y=[movie["예측"]], mode="markers", name="고른 영화",
+    marker=dict(color="red", size=14, symbol="star"),
+)
+st.plotly_chart(fig, width="stretch")
+st.caption("점선 위에 있으면 정확히 맞힌 영화예요. 위쪽은 실제보다 많게, 아래쪽은 적게 예측한 영화예요.")</pre></div>
+  <div class="callout check">
+    <div class="h">✔️ 결과 읽기</div>
     <ul>
-      <li>천만 영화 한 편이 있으면 회귀 직선이 그쪽으로 <b>확 쏠림</b> · 작은 영화 예측이 엉망</li>
-      <li>로그로 바꾸면 큰 영화와 작은 영화가 <b>비슷한 무게</b>로 · 실측: 로그 없이 R²≈0.32 → 로그 쓰면 <b>0.76~0.83</b></li>
-      <li>같은 데이터라도 <b>어떤 척도로 보느냐</b>에 따라 결과가 달라짐 · 데이터를 다루는 눈</li>
+      <li>영화를 골라 <b>예측과 실제가 나란히</b> 뜨면 성공 · 예시 코드의 시험 점수(R²)는 <b>0.96</b></li>
+      <li><b>「미키 17」</b>과 <b>「좀비딸」</b>을 골라 보기 → 실제의 3분의 1도 안 되게 예측해요. 왜 그럴까요?</li>
+      <li>힌트는 <b>첫달일수</b> → 두 영화는 월말에 개봉해 첫 달 기록이 1~2일뿐이에요. 재료가 적으면 예측도 흔들립니다</li>
+      <li>점수가 높아도 조심 → 열 편 중 네 편은 첫 달 뒤의 기록이 없어 <b>첫달관객과 최종관객이 같아요</b>. 이런 영화는 맞히기 쉬워서 점수를 끌어올립니다</li>
     </ul>
   </div>
   <div class="callout warn">
-    <div class="h">🔑 먼저 — 비밀 금고에 <code>KOBIS_KEY</code> 넣기</div>
+    <div class="h">⚠️ 왜 로그로 바꿨을까</div>
     <ul>
-      <li>이 개선은 3일차에 발급받은 영화진흥위원회 인증키를 다시 씁니다 · <code>.streamlit/secrets.toml</code>에 아래 한 줄이 있어야 해요(3일차에 넣었으면 그대로):</li>
-    </ul>
-    <div class="codewrap code" style="margin:6px 0 0"><span class="label">.streamlit/secrets.toml — 이 줄 추가</span><pre>KOBIS_KEY = "3일차에 발급받은 영화진흥위원회 인증키"</pre></div>
-    <ul>
-      <li>스트림릿 클라우드에 <b>배포했다면</b> → 앱의 <b>Settings → Secrets</b>에도 이 줄을 <b>똑같이</b> 붙여넣어야 함 (로컬 <code>secrets.toml</code>은 클라우드로 안 따라감)</li>
+      <li>관객이 수백 명인 영화와 천만 명인 영화가 한 표에 있어요 · 그대로 학습하면 큰 영화 몇 편이 직선을 끌고 갑니다</li>
+      <li>실제로 로그 없이 학습하면 시험용 209편 중 <b>59편의 예측이 마이너스 관객</b>으로 나와요 · 로그로 바꾸면 큰 영화와 작은 영화를 비슷한 무게로 봅니다</li>
     </ul>
   </div>
-  <div class="codewrap improve"><span class="label">③ 프롬프트 개선 1 — 지금 상영 중인 영화 예측하기</span><pre>좋아! 이번엔 과거 영화가 아니라 지금 극장에서 상영 중인 영화를 골라서 예측하고 싶어.
-- 3일차에 쓴 영화진흥위원회 일별 박스오피스 API로 어제 날짜의 상위 10편을 불러와서
-  '1위 · 영화 제목' 모양의 드롭다운으로 고르게 해줘.
-  요청 주소: https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json
-- 인증키는 비밀 금고(secrets)의 KOBIS_KEY에서 불러와. 코드에는 절대 쓰지 마.
-- 예측에는 개봉 첫날 숫자가 필요해. 고른 영화의 개봉일로 박스오피스를 한 번 더 조회해서
-  그날의 스크린수·상영횟수·관객수를 예측에 넣어줘.
-- 상영 중인 영화는 실제 최종관객을 아직 모르니,
-  예측값 옆에 지금까지의 누적 관객수를 나란히 보여줘.
-- 개봉 첫날 기록이 없는 영화(시사회로 미리 순위에 든 영화 등)는
-  어제 숫자로 대신 예측하고, 그렇게 했다고 화면에 알려줘.
-- API를 너무 자주 부르지 않게 불러온 결과는 한 시간쯤 기억해줘(캐시).</pre></div>
-  <ul>
-    <li>3일차 금고에 넣어 둔 <code>KOBIS_KEY</code>를 그대로 다시 쓰는 개선 — <b>과거 데이터로 배운 규칙</b>을 <b>오늘의 실시간 데이터</b>에 적용하는 순간</li>
-  </ul>
-  <div class="codewrap improve"><span class="label">③ 프롬프트 개선 2 — 예측 원리를 설명해 주는 앱</span><pre>하나 더! 이 앱이 어떤 원리로 예측하는지 처음 보는 사람도 알 수 있게 설명을 붙여줘.
-- 예측 결과 아래에 '어떤 원리로 예측했나요?' 부분을 만들고,
-  접었다 펼치는 상자 안에 4단계로 설명해줘.
-  1단계 과거 영화 기록 공부 → 2단계 로그 변환(왜 필요한지) →
-  3단계 선형회귀로 계산식 만들기(R²의 뜻 포함) → 4단계 새 영화의 숫자를 식에 넣기.
-- 설명에 나오는 숫자(영화 몇 편으로 배웠는지, R², 지금 고른 영화의 첫날 숫자, 예측 결과)는
-  실제 값이 그대로 들어가게 해줘. 영화를 바꾸면 설명 속 숫자도 따라 바뀌게.
-- 세 재료(스크린수·상영횟수·첫날 관객수) 가운데 무엇의 영향이 가장 컸는지도
-  모델에서 읽어서 알려줘.
-- 초보자에게 말 걸듯 쉬운 말투로 써줘.</pre></div>
-  <ul>
-    <li>내가 만든 앱을 남에게 설명해 보면 → <b>내가 제대로 이해했는지</b> 확인하는 길</li>
-  </ul>
-  <div class="codewrap code"><span class="label">requirements.txt (개선 후 — requests 추가)</span><pre>scikit-learn
-requests</pre></div>
-  <div class="codewrap code"><span class="label">② AI가 준 코드 (개선 1·2 반영 예시)</span><pre>import datetime
-
-import streamlit as st
-import pandas as pd
-import numpy as np
-import requests
-from sklearn.linear_model import LinearRegression
-from sklearn.metrics import r2_score
-
-# ------------------------------
-# 페이지 기본 설정
-# ------------------------------
-st.set_page_config(page_title="영화 흥행 예측기", page_icon="🎬")
-st.title("🎬 영화 흥행 예측기")
-st.write("영화를 고르거나 숫자를 직접 넣으면 **최종 누적 관객수**를 예측해드려요!")
-
-# ------------------------------
-# 1) 데이터 불러오기 (캐시로 속도 향상)
-# ------------------------------
-@st.cache_data
-def load_data():
-    url = "https://raw.githubusercontent.com/greatsong/modudata/main/data/kobis.csv"
-    df = pd.read_csv(url)
-    return df
-
-df = load_data()
-
-# ------------------------------
-# 1-2) KOBIS API로 현재 상영 중인 영화(어제 박스오피스 상위 10편) 불러오기
-# ------------------------------
-KOBIS_KEY = st.secrets["KOBIS_KEY"]
-
-@st.cache_data(ttl=3600)
-def load_boxoffice(target_dt):
-    """target_dt(YYYYMMDD) 하루치 일별 박스오피스 상위 10편을 가져와요."""
-    url = "https://www.kobis.or.kr/kobisopenapi/webservice/rest/boxoffice/searchDailyBoxOfficeList.json"
-    res = requests.get(url, params={"key": KOBIS_KEY, "targetDt": target_dt}, timeout=10)
-    res.raise_for_status()
-    return res.json()["boxOfficeResult"]["dailyBoxOfficeList"]
-
-# ------------------------------
-# 2) 학습에 쓸 컬럼만 뽑고, 결측치 제거
-#    영화명은 나중에 '영화 골라서 예측'에 쓰려고 같이 남겨둬요
-# ------------------------------
-features = ["스크린수", "상영횟수", "관객수"]  # 관객수 = 개봉 첫날 관객
-target = "최종관객"
-
-data = df[["영화명"] + features + [target]].dropna()
-
-# ------------------------------
-# 3) 로그 변환 (큰 편차 완화)
-#    log1p = log(1+x)  → 0이 있어도 안전하게 로그 처리 가능
-# ------------------------------
-X_log = np.log1p(data[features])
-y_log = np.log1p(data[target])
-
-# ------------------------------
-# 4) 선형회귀 모델 학습
-# ------------------------------
-model = LinearRegression()
-model.fit(X_log, y_log)
-
-# 학습 데이터로 예측 후 R² 계산 (로그 스케일 기준)
-y_pred_log = model.predict(X_log)
-r2 = r2_score(y_log, y_pred_log)
-
-# ------------------------------
-# 5) R² 카드로 보여주기
-# ------------------------------
-st.metric(label="모델의 R² (결정계수)", value=f"{r2:.3f}")
-st.caption("📌 R²는 모델이 실제 관객수 변화를 얼마나 잘 설명하는지 나타내는 지표예요 (1에 가까울수록 좋아요).")
-
-st.divider()
-
-# ------------------------------
-# 6) 예측 방법 고르기
-# ------------------------------
-st.subheader("🎛️ 예측할 영화 정보를 입력해주세요")
-
-mode = st.radio("예측 방법", ["현재 상영작 골라서 예측", "숫자 직접 입력"], horizontal=True)
-
-current_acc = None  # 현재까지 누적 관객수 (상영작을 골랐을 때만 채워짐)
-
-if mode == "현재 상영작 골라서 예측":
-    # 어제 날짜 기준 박스오피스 = 지금 극장에서 상영 중인 영화들
-    yesterday = (datetime.date.today() - datetime.timedelta(days=1)).strftime("%Y%m%d")
-    boxoffice = load_boxoffice(yesterday)
-
-    labels = [f"{m['rank']}위 · {m['movieNm']}" for m in boxoffice]
-    picked = st.selectbox("현재 상영 중인 영화를 골라주세요 (어제 박스오피스 상위 10편)", labels)
-    selected = boxoffice[labels.index(picked)]
-
-    # 예측에는 '개봉 첫날' 데이터가 필요해요 → 개봉일 박스오피스를 다시 조회
-    open_dt = selected["openDt"].replace("-", "")
-    first = None
-    if open_dt and open_dt &lt;= yesterday:
-        opening_list = load_boxoffice(open_dt)
-        first = next((m for m in opening_list if m["movieCd"] == selected["movieCd"]), None)
-
-    if first is not None:
-        screen = float(first["scrnCnt"])
-        showings = float(first["showCnt"])
-        first_day = float(first["audiCnt"])
-        st.caption(f"개봉일 {selected['openDt']} 기준 · 스크린수 {screen:,.0f} · 상영횟수 {showings:,.0f} · 첫날 관객 {first_day:,.0f}")
-    else:
-        # 개봉일 기록을 못 찾으면(시사회 상영 등) 어제 데이터로 대신해요
-        screen = float(selected["scrnCnt"])
-        showings = float(selected["showCnt"])
-        first_day = float(selected["audiCnt"])
-        st.caption(f"개봉일 첫날 기록이 없어 어제 데이터로 예측해요 · 스크린수 {screen:,.0f} · 상영횟수 {showings:,.0f} · 관객 {first_day:,.0f}")
-
-    current_acc = float(selected["audiAcc"])
-else:
-    screen = st.slider("스크린수", min_value=1, max_value=3000, value=500, step=10)
-    showings = st.slider("상영횟수", min_value=1, max_value=50000, value=5000, step=100)
-    first_day = st.number_input("첫날 관객수", min_value=0, value=10000, step=1000)
-
-# ------------------------------
-# 7) 예측하기 (로그 → 원래 스케일로 복원)
-# ------------------------------
-input_log = np.log1p(pd.DataFrame(
-    [[screen, showings, first_day]], columns=features
-))
-
-pred_log = model.predict(input_log)[0]
-pred_final = np.expm1(pred_log)  # 로그 되돌리기 (expm1 = log1p의 역함수)
-
-# 음수 방지 (혹시 모를 경우 대비)
-pred_final = max(pred_final, 0)
-
-st.divider()
-st.subheader("🔮 예측 결과")
-
-if current_acc is not None:
-    # 상영작을 골랐을 때는 예측과 현재 누적을 나란히 비교
-    col1, col2 = st.columns(2)
-    col1.metric("예측 최종관객", f"{pred_final:,.0f} 명",
-                delta=f"{pred_final - current_acc:,.0f} 명 (현재 누적과의 차이)")
-    col2.metric("현재까지 누적 관객", f"{current_acc:,.0f} 명")
-    st.caption("※ 아직 상영 중이라 최종 관객수는 알 수 없어요. 예측이 현재 누적보다 작다면, 이미 예측을 넘어선 거예요!")
-else:
-    st.markdown(f"## 예상 최종 누적 관객수: **{pred_final:,.0f} 명**")
-
-st.info("💡 이 예측은 과거 영화 데이터를 바탕으로 한 추정치이며, 실제 흥행은 다양한 변수에 영향을 받아요!")
-
-# ------------------------------
-# 8) 예측 원리를 초보자 눈높이로 설명하기
-# ------------------------------
-st.divider()
-st.subheader("🧑‍🏫 어떤 원리로 예측했나요?")
-
-with st.expander("예측 원리 4단계로 알아보기", expanded=False):
-    # 모델이 배운 규칙에서 어떤 재료의 영향이 가장 큰지 계산
-    influence = pd.Series(model.coef_, index=features)
-    friendly_names = {"스크린수": "스크린수", "상영횟수": "상영횟수", "관객수": "첫날 관객수"}
-    strongest = friendly_names[influence.abs().idxmax()]
-
-    st.markdown(f"""
-**1단계. 과거 영화의 기록을 공부해요**
-
-과거 한국 영화 {len(data):,}편의 기록을 모았어요.
-영화마다 개봉 첫날의 세 가지 숫자(스크린수, 상영횟수, 첫날 관객수)와
-최종 누적 관객수가 함께 적혀 있어요.
-"첫날 성적이 좋았던 영화는 최종 관객도 많았을까?"를 데이터로 확인하는 거예요.
-
-**2단계. 숫자의 폭을 고르게 만들어요 (로그 변환)**
-
-관객수는 영화마다 차이가 아주 커요. 몇천 명짜리 영화도 있고 천만 명짜리 영화도 있죠.
-이렇게 차이가 크면 큰 영화 몇 편이 규칙을 독차지해요.
-그래서 큰 수를 눌러 주는 로그 변환으로 숫자의 폭을 줄인 뒤 규칙을 찾았어요.
-
-**3단계. 선형회귀로 계산식을 만들어요**
-
-선형회귀는 "첫날 성적이 이 정도면 최종 관객은 이 정도"라는
-가장 그럴듯한 계산식을 과거 데이터에서 찾아 주는 방법이에요.
-이 식이 과거 기록을 얼마나 잘 설명하는지 나타낸 값이 맨 위의 R²({r2:.3f})예요.
-이번에 배운 규칙에서는 세 재료 가운데 **{strongest}**의 영향이 가장 컸어요.
-
-**4단계. 새 영화의 숫자를 식에 넣어요**
-
-지금 고른 영화의 첫날 숫자
-(스크린수 {screen:,.0f} · 상영횟수 {showings:,.0f} · 첫날 관객 {first_day:,.0f})를
-그 계산식에 넣어 나온 값이 바로 예측 결과 **{pred_final:,.0f}명**이에요.
-과거 영화들이 걸어간 길을 근거로 "이 영화도 비슷하게 가면 이쯤 도착한다"고 어림하는 거죠.
-""")</pre></div>
-  <div class="callout tip">
-    <div class="h">🔭 결과 읽는 법</div>
-    <ul>
-      <li>예측값이 현재 누적보다 <b>크면</b> = "앞으로 이만큼 더 들 수 있다"는 어림</li>
-      <li>예측값이 현재 누적보다 <b>작으면</b> = 첫날 성적으로 짐작한 것보다 <b>이미 잘된</b> 영화 (입소문 · 장기 상영)</li>
-      <li>모델은 첫날 숫자만 보고 어림할 뿐, 빗나간 부분엔 <b>데이터에 없던 사정</b>이 있어요</li>
-    </ul>
-  </div>
-  <div class="codewrap improve"><span class="label">③ 프롬프트 개선 더 해 보기 (예시)</span><pre>좋아! 이어서 고쳐줘.
-- 예측 최종관객이 '천만 돌파'면 축하 문구를, 백만 미만이면 다른 문구를 띄워줘.
-- 실제 최종관객과 예측값을 비교하는 산점도를 그려줘(대각선이 완벽한 예측).
-- 스크린수 하나만 썼을 때와 세 개 다 썼을 때 R²가 어떻게 다른지 보여줘.</pre></div>
+  <div class="codewrap improve"><span class="label">③ 프롬프트 개선 (예시)</span><pre>좋아! 이어서 고쳐줘.
+- 관객이 10만 명 넘은 시험용 영화 중에서 가장 크게 빗나간 5편을 표로 보여줘. 첫달일수도 함께.
+- 첫 달 관객과 첫 달 일수를 내가 직접 넣어서 예측해 보는 칸도 만들어줘.</pre></div>
 
   <h2>📌 오늘 밤 — 내 프로젝트 주제 정하기</h2>
   <ul>
@@ -1311,10 +1039,10 @@ with st.expander("예측 원리 4단계로 알아보기", expanded=False):
       <tr><td class="term">테이블·열</td><td>데이터베이스의 표와 항목 — 엑셀의 시트와 열</td></tr>
       <tr><td class="term">scikit-learn</td><td>파이썬 머신러닝 대표 라이브러리</td></tr>
       <tr><td class="term">선형회귀</td><td>점들 사이로 가장 잘 맞는 직선을 긋는 방법</td></tr>
-      <tr><td class="term">다중 입력(여러 특징)</td><td>연도 하나가 아니라 여러 조건(스크린수·상영횟수 등)으로 예측하는 것</td></tr>
+      <tr><td class="term">다중 입력(여러 특징)</td><td>연도 하나가 아니라 여러 조건(첫 달 관객·상영한 날수 등)으로 예측하는 것</td></tr>
       <tr><td class="term">로그 변환</td><td>편차가 큰 값(흥행 관객 등)을 비슷한 무게로 다루려 크기를 눌러 주는 것</td></tr>
       <tr><td class="term">학습</td><td>데이터에서 규칙(직선)을 찾아내는 과정</td></tr>
-      <tr><td class="term">R²(결정계수)</td><td>직선이 데이터를 얼마나 잘 설명하는지 나타내는 0~1 점수</td></tr>
+      <tr><td class="term">R²(결정계수)</td><td>직선이 데이터를 얼마나 잘 설명하는지 나타내는 점수 — 1에 가까울수록 잘 맞음</td></tr>
       <tr><td class="term">훈련 데이터</td><td>학습에 쓴 데이터 — 이 범위 밖 예측은 참고용으로만</td></tr>
     </table>
     <p class="glossary-more"><a href="glossary.html">📚 전체 용어사전 보기 →</a></p>

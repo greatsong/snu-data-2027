@@ -57,7 +57,7 @@
     </tbody>
   </table>
   <ol class="steps">
-    <li><span class="st">갤러리에 작품 올리기</span><br><a href="gallery/index.html" target="_blank" rel="noopener">작품 갤러리</a>에서 <b>작품 제출</b> 탭을 열고 <b>닉네임 · 앱 주소 · 한 줄 소개</b>와 최종 프로젝트 항목(<b>주제 · 사용한 데이터 · 데이터 출처 주소(https) · 프로젝트 소개</b>)을 적어 올립니다. 오늘 발표는 이 갤러리에서 합니다. 게시 전에 <b>내 앱 주소를 한 번 열어</b> 확인하세요. 잠들어 있으면 지금 깨워 두어야 갤러리 워크 때 바로 열립니다.</li>
+    <li><span class="st">갤러리에 작품 올리기</span><br><a href="gallery/index.html" target="_blank" rel="noopener">작품 갤러리</a>에서 <b>작품 제출</b> 탭을 열고 <b>닉네임 · 앱 주소 · 한 줄 소개</b>와 최종 프로젝트 항목(<b>주제 · 사용한 데이터 · 데이터 출처 주소(https) · 프로젝트 소개</b>)을 적고, 나중에 고칠 때 쓸 <b>숫자 4자리 비밀번호</b>를 정해 올립니다. 오늘 발표는 이 갤러리에서 합니다. 게시 전에 <b>내 앱 주소를 한 번 열어</b> 확인하세요. 잠들어 있으면 지금 깨워 두어야 갤러리 워크 때 바로 열립니다.</li>
     <li><span class="st">발표 1장 요약 만들기</span><br>질문·데이터·발견 세 줄 = 발표 대본. 화면엔 내 앱, 세 줄만 말하면 충분</li>
   </ol>
   <div class="callout check">
@@ -97,7 +97,7 @@
   <ul>
     <li>성적·상담 기록·개인정보·병원 자료처럼 <b>남에게 보이면 안 되는 데이터</b>가 있습니다</li>
     <li>지금까지 한 <b>클라우드 배포</b>는 데이터를 인터넷에 올리는 방식 → 이런 데이터엔 안 맞습니다</li>
-    <li>대신 <b>로컬 실행</b>: 앱이 내 컴퓨터에서만 돌고, <b>데이터는 이 컴퓨터 밖으로 한 발도 안 나갑니다</b></li>
+    <li>대신 <b>로컬 실행</b>: 앱이 내 컴퓨터에서만 돌아서, <b>파일을 읽어 그래프만 그리는 앱</b>이라면 데이터가 인터넷에 올라가지 않습니다</li>
     <li>2일차 네 칸 표의 <b>🔒 로컬 Streamlit</b> 칸이 바로 이것입니다 (<a href="day2.html" target="_blank" rel="noopener">2일차 다시 보기</a>)</li>
   </ul>
   <table class="daymap">
@@ -112,8 +112,8 @@
   <div class="callout tip">
     <div class="h">📁 먼저 준비 — 폴더 하나에 다 모으기</div>
     <ul>
-      <li>3·4일차에 만든 앱 코드 파일은 <code>main.py</code> 이름 그대로 둡니다</li>
-      <li>같은 폴더에 <b>민감한 데이터 파일</b>(csv·엑셀)을 둡니다 → 앱은 이 폴더 안에서만 읽습니다</li>
+      <li>앱 코드 파일을 <code>main.py</code>로 둡니다 · 2일차처럼 <b>파일을 읽어 그래프를 그리는 앱</b>이어야 하고, 읽는 곳을 주소 대신 <b>내 파일 이름</b>으로 바꿔 달라고 AI에게 부탁합니다 (파일 내용은 보내지 말고 <b>열 이름만</b>)</li>
+      <li>같은 폴더에 <b>민감한 데이터 파일</b>(csv·엑셀)을 둡니다</li>
       <li>아래 안내는 <code>main.py</code>와 데이터 파일이 <b>다운로드 폴더</b>에 있다고 가정합니다 — 다른 곳에 뒀다면 3번 명령의 경로만 바꾸면 됩니다</li>
     </ul>
   </div>
@@ -127,7 +127,7 @@
 
   <h3>🍎 맥 — 터미널에 한 줄씩</h3>
   <div class="codewrap code"><span class="label">1️⃣ 파이썬 확인 — 3.x 가 보이면 성공</span><pre>python3 --version</pre></div>
-  <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip3 install streamlit</pre></div>
+  <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip3 install streamlit plotly openpyxl</pre></div>
   <div class="codewrap code"><span class="label">3️⃣ 다운로드 폴더로 이동</span><pre>cd ~/Downloads</pre></div>
   <div class="codewrap code"><span class="label">4️⃣ 실행 — 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
   <div class="callout tip">
@@ -139,7 +139,7 @@
 
   <h3>🪟 윈도우 — 명령 프롬프트에 한 줄씩</h3>
   <div class="codewrap code"><span class="label">1️⃣ 파이썬 확인 — 3.x 가 보이면 성공</span><pre>python --version</pre></div>
-  <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip install streamlit</pre></div>
+  <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip install streamlit plotly openpyxl</pre></div>
   <div class="codewrap code"><span class="label">3️⃣ 다운로드 폴더로 이동</span><pre>cd %USERPROFILE%\Downloads</pre></div>
   <div class="codewrap code"><span class="label">4️⃣ 실행 — 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
   <div class="callout tip">
@@ -153,7 +153,7 @@
     <div class="h">💡 잘 깔렸는지 먼저 시험 — <code>streamlit hello</code></div>
     <ul>
       <li>내 앱을 돌리기 전에 <code>streamlit hello</code>를 실행해 보세요</li>
-      <li>알록달록한 예제 앱이 브라우저에 뜨면 설치 성공 → 이제 위의 4️⃣ 실행 명령</li>
+      <li>알록달록한 예제 앱이 브라우저에 뜨면 설치 성공 → <b>Ctrl + C</b>로 끄고 위의 4️⃣ 실행 명령</li>
       <li>끝낼 때는 터미널에서 <b>Ctrl + C</b> (맥도 Ctrl, ⌘ 아님) 또는 터미널 창 닫기</li>
     </ul>
   </div>
@@ -187,7 +187,7 @@
       <li>데이터 파일은 앱 폴더에 <b>그냥 두고 읽기</b> · <b>깃허브에 올리거나 인터넷에 업로드하지 않기</b></li>
       <li>이 앱은 <b>Streamlit 클라우드에 배포하지 않기</b> — 배포하면 데이터를 클라우드로 올려야 합니다</li>
       <li><b>AI에 보내는 앱은 쓰지 않기</b> — 3일차 채팅앱과 댓글 AI앱은 내 컴퓨터에서 켜도 글을 <b>외부 AI 회사로 보냅니다</b>. 구글 시트나 Supabase에 저장하는 4일차 앱도 마찬가지 · 민감한 데이터에는 파일을 읽어 그래프만 그리는 앱(2일차 방식)만</li>
-      <li>API 키가 필요하면 3·4일차처럼 로컬 <code>.streamlit/secrets.toml</code>에만 둡니다 — 이 파일은 내 컴퓨터에만 있고 밖으로 안 나갑니다</li>
+      <li>API 키가 필요하면 3·4일차처럼 로컬 <code>.streamlit/secrets.toml</code>에만 둡니다 — 이 파일은 깃허브에 올리거나 AI에게 보내지 않습니다</li>
       <li>실행 명령의 <code>--server.address 127.0.0.1</code>은 <b>이 컴퓨터에서만</b> 접속되게 하는 설정입니다 · 빼고 실행하면 같은 와이파이의 다른 기기에서도 열릴 수 있어요</li>
       <li>다 보고 나면 터미널에서 <b>Ctrl + C</b>로 종료 → 앱을 끄면 데이터 접근도 함께 끝납니다</li>
     </ul>

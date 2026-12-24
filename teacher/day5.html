@@ -54,7 +54,7 @@
   <p>발표에 쓸 수 있는 시간은 현실적으로 <b>60분 안팎</b>. 40명 전원 발표는 시간상 불가하므로 <b>하이브리드</b>로 갑니다. 강의 내내 써 온 <b>갤러리가 무대</b>입니다.</p>
   <table class="timetable">
     <tr><th>단계</th><th>방식</th><th>시간</th></tr>
-    <tr><td>사전 게시</td><td>전원 앱 URL을 갤러리에 올림(마무리 블록 안에 완료)</td><td>—</td></tr>
+    <tr><td>사전 게시</td><td>전원 앱 URL을 갤러리에 올림(마무리 블록 안에 완료 · 고칠 때는 올릴 때 정한 숫자 4자리)</td><td>—</td></tr>
     <tr><td>갤러리 워크</td><td>갤러리에서 서로의 앱 눌러 보기 + ‘좋아요·한줄 피드백’ + 비판적 질문</td><td>25분</td></tr>
     <tr><td>하이라이트 발표(화면 공유)</td><td>자원 + 투표(좋아요 많은 순)로 <b>N명</b>(시간 보고 조절) 각 2~3분</td><td>20~30분</td></tr>
     <tr><td>강사 총평</td><td>공통 성장 지점 + 칭찬</td><td>5분</td></tr>
@@ -129,7 +129,7 @@
   </div>
   <div class="callout theory">
     <div class="h">📖 이론 심화 — localhost와 Network URL</div>
-    <p><code>streamlit run</code>을 실행하면 터미널에 두 주소가 뜹니다. <b>Local URL</b>(<code>localhost:8501</code>)은 <b>그 컴퓨터에서만</b> 열리고, <b>Network URL</b>은 <b>같은 와이파이의 다른 기기</b>에서 접속할 수 있는 주소입니다. 민감 데이터를 다룰 때 강조할 점: <b>Network URL을 공유하면 같은 망의 타인이 데이터를 볼 수 있습니다.</b> localhost만 쓰도록 안내하세요. 수강생 교재의 실행 명령에는 이를 막는 <code>--server.address 127.0.0.1</code>이 들어 있습니다. 로컬 실행이 안전한 이유는 데이터와 API 키(<code>.streamlit/secrets.toml</code>)가 <b>그 컴퓨터에만</b> 있고 어디에도 업로드되지 않기 때문입니다.</p>
+    <p><code>streamlit run</code>을 실행하면 터미널에 두 주소가 뜹니다. <b>Local URL</b>(<code>localhost:8501</code>)은 <b>그 컴퓨터에서만</b> 열리고, <b>Network URL</b>은 <b>같은 와이파이의 다른 기기</b>에서 접속할 수 있는 주소입니다. 민감 데이터를 다룰 때 강조할 점: <b>Network URL을 공유하면 같은 망의 타인이 데이터를 볼 수 있습니다.</b> localhost만 쓰도록 안내하세요. 수강생 교재의 실행 명령에는 이를 막는 <code>--server.address 127.0.0.1</code>이 들어 있습니다. 로컬 실행이 안전한 이유는 데이터와 API 키(<code>.streamlit/secrets.toml</code>)를 <b>인터넷에 올리지 않기</b> 때문입니다. 단, 코드에 AI나 온라인 저장소로 보내는 부분이 있으면 로컬이어도 밖으로 나갑니다.</p>
   </div>
   <div class="callout ask">
     <div class="h">🙋 예상 질문 (로컬)</div>
@@ -147,7 +147,7 @@
   </div>
   <div class="callout err">
     <div class="h">🧯 예상 오류 (마무리)</div>
-    <p><b>비용 걱정</b> → 쓴 도구 대부분 무료 한도. 유료 전환은 항상 사전 안내됨. · <b>키 관리 습관 재강조</b> → API 키·secret 키(예전 service_role)·비밀번호는 코드에 직접 쓰지 말 것(Secrets/<code>st.secrets</code>). 마지막으로 한 번 더 각인.</p>
+    <p><b>비용 걱정</b> → 쓴 도구 대부분 무료 한도. AI API는 쓴 만큼 내는 방식이니 콘솔의 사용량을 확인. · <b>키 관리 습관 재강조</b> → API 키·secret 키(예전 service_role)·비밀번호는 코드에 직접 쓰지 말 것(Secrets/<code>st.secrets</code>). 마지막으로 한 번 더 각인.</p>
   </div>
 
   <h2>✅ 5일차 마무리 체크 (강사)</h2>

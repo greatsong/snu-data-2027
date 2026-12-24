@@ -258,3 +258,9 @@ table.glossary-table td.dayn { white-space: nowrap; font-weight: 800; color: var
 .urlmaker .copybtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .urlmaker .openbtn { background: var(--blue-soft); color: #2f6bd6; }
 .urlmaker .um-note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+/* 좁은 화면: 긴 주소와 시간표가 화면 밖으로 나가지 않게 */
+:not(pre) > code { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .timetable th, .timetable td { overflow-wrap: anywhere; }
+}
