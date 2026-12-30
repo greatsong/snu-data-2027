@@ -18,14 +18,15 @@
 
 1. 왼쪽 메뉴 **SQL Editor** 클릭 → **New query**
 2. 이 폴더의 `schema.sql` 파일 내용을 전부 복사해서 붙여넣기
-3. 우측 하단 **Run** 클릭 → 초록색 성공 메시지 확인
+3. 오른쪽 위 **Run** 클릭 → **Potential issue detected** 창이 뜨면, 새로 만든 갤러리 프로젝트가 맞는지 확인하고 **Run query** 클릭 → `Success. No rows returned` 확인
+   - 이 창은 옛 규칙을 지우고 다시 만드는 줄(`drop policy if exists`) 때문에 뜹니다. 작품 자료는 지우지 않습니다.
    - 작품(`apps`), 피드백(`feedback`), 비밀번호(`app_secrets`) 테이블과 등록 · 수정 · 삭제 · 좋아요 함수, RLS 정책이 한 번에 생성됩니다. 다시 실행해도 됩니다.
 
 ## 3. publishable(공개) 키 확인하기 (1분)
 
-1. 왼쪽 메뉴 **Project Settings → API** 클릭
-2. **Project URL** 복사 (예: `https://xxxxxxxx.supabase.co`)
-3. **Project API keys** 항목에서 **publishable** 키(`sb_publishable_`로 시작) 복사 · 예전 anon 키는 2027년 초 폐지 예정
+1. 왼쪽 메뉴 **Project Settings → API Keys** 클릭
+2. **Project URL**은 대시보드 주소의 `/project/` 뒤 글자로 만듭니다 (예: `https://xxxxxxxx.supabase.co`)
+3. **Publishable key** 항목에서 **publishable** 키(`sb_publishable_`로 시작) 복사 · 예전 anon 키는 2027년 초 폐지 예정
    - ⚠️ **service_role(secret) 키는 절대 복사하지 마세요.** 이 키는 서버 전용이며, 수강생 화면에 들어가면 누구나 데이터를 지울 수 있게 됩니다.
 
 ## 4. config.js 채우기 (1분)
