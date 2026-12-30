@@ -570,7 +570,7 @@ st.bar_chart(top5.set_index("영화명")["관객수"])</pre></div>
     </ul>
   </div>
   <ol class="steps">
-    <li><span class="st">빈 앱 배포</span><br><code>my-youtube-app</code> Public 저장소 + <code>main.py</code> → 스트림릿 연결 (1·5절과 같은 순서)</li>
+    <li><span class="st">빈 앱 배포</span><br><code>my-youtube-app</code> Public 저장소 + <code>main.py</code> → 스트림릿 연결 (3-2절과 같은 순서)</li>
     <li><span class="st">열쇠를 금고에</span><br>받은 유튜브 키를 Secrets에 <b>저장</b> (이 앱은 유튜브만 쓰니 이 키 하나) · 아래 상자에 붙여넣으면 예시가 채워짐 · 키가 코드에 안 보이면 통과</li>
   </ol>
   <div class="urlmaker">
@@ -638,6 +638,9 @@ def extract_video_id(url):
 
 
 if st.button("댓글 가져오기 💬"):
+    # 새로 가져오기 전에 이전 영상의 댓글을 비운다 (실패했을 때 옛 댓글이 남지 않게)
+    st.session_state.pop("comments", None)
+    st.session_state.pop("likes", None)
     video_id = extract_video_id(video_url.strip())
     if not video_id:
         st.error("링크에서 영상 ID를 찾지 못했어요. 유튜브 영상 링크가 맞는지 확인해 주세요.")
@@ -714,7 +717,7 @@ plotly</pre></div>
     <ul>
       <li>댓글 아래에 <b>가로 막대그래프</b>가 뜨고, 제일 많이 나온 단어가 맨 위면 통과</li>
       <li>"정말 그런가?" 한 번 — 그래프의 1위 단어가 댓글 표에도 많이 보이는지 눈으로 대조</li>
-      <li>"너무", "정말" 같은 말만 크게 나와도 정상 · 마지막 절 유튜브 댓글 AI앱에서 다듬을 수 있음</li>
+      <li>"너무", "정말" 같은 말만 크게 나와도 정상 · 빼고 싶으면 "너무, 정말은 빼고 세어줘"라고 이어서 주문</li>
     </ul>
   </div>
 
@@ -803,7 +806,7 @@ wordcloud</pre></div>
   <h3>AI 열쇠 준비하기</h3>
   <ul>
     <li>오늘 쓰는 AI → <b>Solar</b>(솔라) — 우리나라 AI 회사 <b>업스테이지</b>의 모델 (한국어 강함)</li>
-    <li>이 키도 <b>강사가 나눠 줍니다</b> → 이 채팅앱은 유튜브 앱 저장소에 이어 만드니, 금고에 둘째 줄로 추가 · 나눠 준 키는 <b>수업이 끝나면 멈춰요</b>. 집에서 이어 하려면 내 키로 바꾸기</li>
+    <li>이 키도 <b>강사가 나눠 줍니다</b> → <b>새 저장소</b> <code>my-chat-app</code>(Public)에 <code>main.py</code>를 만들어 스트림릿에 연결(3-2절과 같은 순서) · 새 앱의 금고에 아래 두 줄을 붙여넣기(유튜브 줄은 8절 앱에서 씀) · 나눠 준 키는 <b>수업이 끝나면 멈춰요</b>. 집에서 이어 하려면 내 키로 바꾸기</li>
     <li>내 키 만들기 (집에서 3분) → 업스테이지 콘솔 (<a href="https://console.upstage.ai" target="_blank" rel="noopener">console.upstage.ai</a>) → 로그인 → <b>API Keys</b> → <b>Create New Key</b> · 쓴 만큼 내는 방식이라 <b>결제 수단 등록이나 선불 충전</b>이 필요할 수 있음(콘솔 안내 확인)</li>
     <li>모델 → <code>solar-pro-4</code> · 다른 회사 AI를 쓰고 싶다면 → 이 절 끝의 <b>회사별 탭</b> 참고</li>
   </ul>
@@ -944,7 +947,7 @@ if user_input:
       <ul>
         <li><b>발급</b> → <a href="https://aistudio.google.com" target="_blank" rel="noopener"><code>aistudio.google.com</code></a> 로그인 → <b>Get API key</b> → 새 키 만들기 · 무료 한도와 결제 조건은 바뀌므로 콘솔에서 확인</li>
         <li><b>금고</b> → <code>GEMINI_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → "Solar API…" 문장을 이렇게: <i>"구글 Gemini API(모델 gemini-3.8-flash, 접속 주소 https://generativelanguage.googleapis.com/v1beta/openai/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 GEMINI_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → "- Solar API…"부터 "…SOLAR_API_KEY에서 불러와."까지를 이렇게: <i>"구글 Gemini API(모델 gemini-3.8-flash, 접속 주소 https://generativelanguage.googleapis.com/v1beta/openai/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 GEMINI_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(
     api_key=st.secrets["GEMINI_API_KEY"],
@@ -956,7 +959,7 @@ if user_input:
       <ul>
         <li><b>발급</b> → <a href="https://platform.openai.com" target="_blank" rel="noopener"><code>platform.openai.com</code></a> 로그인 → <b>API keys → Create new secret key</b> · 카드 등록 + 크레딧 충전(선불) 필요</li>
         <li><b>금고</b> → <code>OPENAI_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"OpenAI API(모델 gpt-6-luna)를 openai 라이브러리로 사용해. 접속 주소는 기본값 그대로. API 키는 비밀 금고(secrets)의 OPENAI_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → "- Solar API…"부터 "…SOLAR_API_KEY에서 불러와."까지를 이렇게: <i>"OpenAI API(모델 gpt-6-luna)를 openai 라이브러리로 사용해. 접속 주소는 기본값 그대로. API 키는 비밀 금고(secrets)의 OPENAI_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
         <li>주의: <b>챗지피티 웹사이트 구독(Plus)과 API 크레딧은 별개</b> — 구독 중이어도 API는 따로 충전</li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
@@ -967,7 +970,7 @@ if user_input:
       <ul>
         <li><b>발급</b> → <a href="https://platform.claude.com" target="_blank" rel="noopener"><code>platform.claude.com</code></a> 로그인 → <b>Settings → API keys → Create API Key</b> · 크레딧 충전(선불, 소액 가능)</li>
         <li><b>금고</b> → <code>ANTHROPIC_API_KEY = "발급키"</code></li>
-        <li><b>프롬프트에서 바꿔 말하기</b> → <i>"Claude API(모델 claude-haiku-5-5, 접속 주소 https://api.anthropic.com/v1/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 ANTHROPIC_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
+        <li><b>프롬프트에서 바꿔 말하기</b> → "- Solar API…"부터 "…SOLAR_API_KEY에서 불러와."까지를 이렇게: <i>"Claude API(모델 claude-haiku-5-5, 접속 주소 https://api.anthropic.com/v1/)를 openai 라이브러리로 사용해. API 키는 비밀 금고(secrets)의 ANTHROPIC_API_KEY에서 불러와."</i> · "모델 이름은 'solar-pro-4'…" 줄과 "추론 기능" 줄은 빼기</li>
         <li>주의: <b>클로드 웹사이트 구독과 API 크레딧도 별개</b></li>
       </ul>
       <div class="codewrap code"><span class="label">코드에서 바뀌는 곳 (이 부분만 다름)</span><pre>client = OpenAI(
@@ -998,7 +1001,7 @@ if user_input:
     <li>오늘의 마무리 · 6절에서 익힌 <b>댓글 불러오기</b>에 7절의 <b>AI</b>를 붙입니다</li>
     <li>데이터 API(유튜브)가 <b>사실</b>(댓글)을 가져오고, AI API(Solar)가 <b>요약·질문답변</b>으로 <b>해석</b></li>
     <li>이번에도 단계를 키워 갑니다 — 세 줄 요약 → 질문답변 · 단계마다 "이어서 고쳐줘"</li>
-    <li>열쇠 두 개(<code>YOUTUBE_API_KEY</code>·<code>SOLAR_API_KEY</code>)는 그대로 씀 · 단, 새 저장소로 만든 앱은 <b>금고가 비어 있으니</b> 새 앱의 Settings → Secrets에 두 줄을 <b>다시 붙여넣기</b></li>
+    <li>열쇠 두 개(<code>YOUTUBE_API_KEY</code>·<code>SOLAR_API_KEY</code>)는 그대로 씀 · <b>새 저장소</b> <code>my-comment-app</code>을 만들어 연결하고, 새 앱은 <b>금고가 비어 있으니</b> Settings → Secrets에 두 줄을 <b>다시 붙여넣기</b></li>
   </ul>
 
   <h3>1단계 · 댓글 불러오고 AI가 세 줄로 요약</h3>
@@ -1207,7 +1210,7 @@ openai</pre></div>
   <div class="callout mini">
     <div class="h">🎡 오늘의 숙제 — 새 창구를 스스로 열어 보기</div>
     <ul>
-      <li><b>① 5단계 복습 (도전)</b> — 키 없이 시작할 수 있는 논문 데이터 창구 <a href="https://docs.openalex.org" target="_blank" rel="noopener">OpenAlex</a>로, 오늘 배운 5단계 순서 그대로 앱 만들기 (2단계 키 발급은 건너뛰기 · 하루에 쓸 수 있는 양이 정해져 있음)</li>
+      <li><b>① 5단계 복습 (도전)</b> — 키 없이 시작할 수 있는 논문 데이터 창구 <a href="https://docs.openalex.org" target="_blank" rel="noopener">OpenAlex</a>로, 오늘 배운 5단계 순서 그대로 앱 만들기 (2단계 키 발급은 건너뛰기 · 하루에 쓸 수 있는 양이 정해져 있음 · 키가 없으면 그 한도를 같은 네트워크 사람들과 나눠 쓰므로, 429 오류가 나면 무료 키 발급)</li>
       <li><b>② 내 프로젝트 재료 찾기</b> — 공공데이터포털 <a href="https://www.data.go.kr" target="_blank" rel="noopener">data.go.kr</a>과 서울 열린데이터광장 <a href="https://data.seoul.go.kr" target="_blank" rel="noopener">data.seoul.go.kr</a>을 구경하며 관심 주제의 API 하나 찾기 → 문서에서 <b>세 곳(주소·요청변수·응답 예시)</b>만 훑어 두기 · 만들 필요 없음, 5일차 프로젝트의 재료</li>
       <li><b>🌙 내일 준비</b> — 4일차 첫 실습은 <b>구글 시트에 저장하는 앱</b>이에요. <b>개인 구글 계정(@gmail.com)</b>으로 로그인되는지만 확인해 오세요 (직장·학교 계정은 배포 단계가 막힐 수 있어요)</li>
     </ul>

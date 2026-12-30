@@ -110,7 +110,8 @@
   const sh = SpreadsheetApp.getActiveSheet();
   if (e.parameter.member) {                    // 값이 붙어 오면 → 시트에 저장
     const now = Utilities.formatDate(new Date(), "Asia/Seoul", "yyyy-MM-dd HH:mm:ss");
-    sh.appendRow(["'" + now, e.parameter.member, e.parameter.menu, e.parameter.type]);  // 작은따옴표 = 시트가 날짜로 바꾸지 못하게 문자 그대로
+    const p = e.parameter;
+    sh.appendRow(["'" + now, "'" + p.member, "'" + p.menu, "'" + p.type]);  // 작은따옴표 = 시트가 날짜나 수식으로 바꾸지 못하게 문자 그대로
     return ContentService.createTextOutput("OK");
   }
   const rows = sh.getDataRange().getValues();  // 안 붙어 오면 → 전체 기록 돌려주기
@@ -132,7 +133,8 @@
       <li>복사한 주소 뒤에 <code>?member=은지&amp;menu=김치찌개&amp;type=먹고싶다</code>를 붙여 새 탭에서 열기 → 화면에 <b>OK</b>가 뜨고, 시트에 한 줄이 생기면 성공</li>
       <li>시트의 <b>시각 칸이 문자 그대로</b>(연-월-일 시:분:초) 보이면 정상 · 셀이 날짜로 바뀌어 보이면 코드의 작은따옴표가 빠진 것</li>
       <li>주소를 그냥(파라미터 없이) 열면 → <b>전체 기록이 대괄호 표</b>로 보이면 읽기도 정상</li>
-      <li>여기서 되면 <b>구글 쪽은 완성</b> · 이후 문제는 앱 쪽(주소 오타)으로 좁혀집니다</li>
+      <li>같은 주소를 <b>시크릿 창(로그인 안 한 상태)</b>에서도 열어 보기 · 내 구글 로그인 덕분에만 열리는 것은 아닌지 확인</li>
+      <li>여기까지 되면 <b>구글 쪽은 완성</b> · 이후 문제는 앱 쪽(주소 오타)으로 좁혀집니다</li>
     </ul>
   </div>
   <div class="callout warn">
@@ -224,7 +226,7 @@ df = pd.DataFrame(rows[1:], columns=rows[0])        # 첫 줄은 머리글
 df["날짜"] = pd.to_datetime(df["시각"]).dt.date      # 이미 한국 시간이라 그대로 읽어요
 
 오늘 = datetime.now(ZoneInfo("Asia/Seoul")).date()   # '오늘'도 한국 시간 기준
-일주일전 = 오늘 - timedelta(days=7)
+일주일전 = 오늘 - timedelta(days=6)   # 오늘까지 넣어 7일
 먹은기록 = df[df["구분"] == "먹었다"]
 
 # ── 오늘의 당선 발표 ─────────────────────────────
@@ -252,9 +254,12 @@ else:
 
     if st.button("오늘 이거 먹었다"):
         # 이름을 안 적었어도 점심은 팀 전체의 기록이라 '전체'로 남겨요
-        requests.get(SHEET_URL, params={"member": 이름.strip() or "전체",
-                                        "menu": 당선, "type": "먹었다"})
-        st.success("기록 완료! 다음에 또 나오면 저희가 다 기억하고 있을게요.")
+        응답 = requests.get(SHEET_URL, params={"member": 이름.strip() or "전체",
+                                              "menu": 당선, "type": "먹었다"})
+        if 응답.text.strip() == "OK":
+            st.success("기록 완료! 새로고침하면 아래 기록에도 보여요.")
+        else:
+            st.error("저장됐는지 확인하지 못했어요. 시트를 열어 확인해 주세요.")
 
     st.write("오늘의 득표 현황")
     st.dataframe(집계.rename("득표수"), width="stretch")
@@ -351,7 +356,7 @@ df = pd.DataFrame(rows[1:], columns=rows[0])        # 첫 줄은 머리글
 df["날짜"] = pd.to_datetime(df["시각"]).dt.date      # 이미 한국 시간이라 그대로 읽어요
 
 오늘 = datetime.now(ZoneInfo("Asia/Seoul")).date()   # '오늘'도 한국 시간 기준
-일주일전 = 오늘 - timedelta(days=7)
+일주일전 = 오늘 - timedelta(days=6)   # 오늘까지 넣어 7일
 먹은기록 = df[df["구분"] == "먹었다"]
 
 # ── 오늘의 개표 ────────────────────────────────
@@ -402,9 +407,12 @@ else:
 
             if st.button("오늘 이거 먹었다"):
                 # 이름을 안 적었어도 점심은 팀 전체의 기록이라 '전체'로 남겨요
-                requests.get(SHEET_URL, params={"member": 이름.strip() or "전체",
-                                                "menu": 당선, "type": "먹었다"})
-                st.success("기록 완료! 다음에 또 나오면 저희가 다 기억하고 있을게요.")
+                응답 = requests.get(SHEET_URL, params={"member": 이름.strip() or "전체",
+                                                      "menu": 당선, "type": "먹었다"})
+                if 응답.text.strip() == "OK":
+                    st.success("기록 완료! 새로고침하면 아래 기록에도 보여요.")
+                else:
+                    st.error("저장됐는지 확인하지 못했어요. 시트를 열어 확인해 주세요.")
 
     # 득표 현황 (가로 막대, 표 많은 메뉴가 위로) — 진행 중·결선 때도 보여요
     st.subheader("현재 개표 현황")
@@ -456,9 +464,9 @@ else:
     </ul>
   </div>
   <div class="callout tip">
-    <div class="h">🌱 개인 프로젝트로 응용 — 표만 바꾸면 앱이 바뀌어요</div>
+    <div class="h">🌱 개인 프로젝트로 응용 — 표와 접수창구 코드를 바꾸면 다른 앱이 돼요</div>
     <ul>
-      <li>시트 머리글을 바꾸고, AI에게 "입력창·저장 항목·집계도 새 머리글에 맞춰 줘"라고 하면 다른 앱: <b>카페 어디 갈까</b>(메뉴 목록만 카페 이름으로 · 잔소리는 "그 카페, 3일 전에도 가셨는데"로) · <b>행사 신청</b>(별명·인원) · <b>독서/운동 기록장</b>(날짜·항목·메모) · <b>수업 피드백 설문</b>(별명·별점·의견)</li>
+      <li>시트 머리글을 바꾸고, AI에게 <b>앱 코드와 Apps Script 코드를 함께</b> 보여 주며 "입력창·저장 항목·집계도 새 머리글에 맞춰 줘"라고 하기 → 고친 Apps Script는 <b>새 버전으로 다시 배포</b>. 만들 수 있는 앱: <b>카페 어디 갈까</b>(메뉴 목록만 카페 이름으로 · 잔소리는 "그 카페, 3일 전에도 가셨는데"로) · <b>행사 신청</b>(별명·인원) · <b>독서/운동 기록장</b>(날짜·항목·메모) · <b>수업 피드백 설문</b>(별명·별점·의견)</li>
       <li>"또 하시게요?" 잔소리 원리도 재사용: <b>운동 빼먹은 날 잔소리 · 지출 많은 주 경고</b> 같은 변주가 전부 같은 뼈대</li>
       <li>저장 뼈대(<code>SHEET_URL</code>로 보내고 받기)는 <b>그대로 재사용</b> · 오늘 배운 진짜 재산</li>
       <li>이 시트는 <b>주소를 아는 사람이면 전체 기록을 읽을 수 있어요</b> → 실명·연락처·실제 설문 응답은 넣지 않기</li>
@@ -981,7 +989,7 @@ st.caption("점선 위에 있으면 정확히 맞힌 영화예요. 위쪽은 실
       <li>영화를 골라 <b>예측과 실제가 나란히</b> 뜨면 성공 · 예시 코드의 시험 점수(R²)는 <b>0.96</b> (96% 맞힌다는 뜻은 아니에요)</li>
       <li><b>「미키 17」</b>과 <b>「좀비딸」</b>을 골라 보기 → 실제의 3분의 1도 안 되게 예측해요. 왜 그럴까요?</li>
       <li>힌트는 <b>첫달일수</b> → 두 영화는 월말에 개봉해 첫 달 기록이 1~2일뿐이에요. 이 점이 영향을 줬을까요?</li>
-      <li>점수가 높아도 조심 → 열 편 중 네 편은 첫 달 뒤의 기록이 없어 <b>첫달관객과 최종관객이 같아요</b>. 이런 영화를 빼고 매기면 점수가 0.95로 조금 내려가요</li>
+      <li>점수가 높아도 조심 → 시험용 영화 열 편 중 네 편은 첫 달 뒤의 기록이 없어 <b>첫달관객과 최종관객이 같아요</b>. 이런 영화를 빼고 매기면 점수가 0.95로 조금 내려가요</li>
     </ul>
   </div>
   <div class="callout warn">

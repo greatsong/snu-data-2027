@@ -65,7 +65,7 @@
   </div>
   <div class="linkgrid">
     <div class="linkcard"><div class="n">샘플 1 · 인구</div><div class="tt">“우리 동네, 젊어지고 있을까?”</div><div class="d">앱: https://my-town-card.streamlit.app<br>한 줄 소개: “신도시 동만 평균연령이 8살 어리다” — 별사탕</div></div>
-    <div class="linkcard"><div class="n">샘플 2 · 기온</div><div class="tt">“2050년 서울 여름은 몇 도?”</div><div class="d">앱: https://seoul-temp-2050.streamlit.app<br>한 줄 소개: “직선만 그어도 100년에 +2℃” — 구름빵</div></div>
+    <div class="linkcard"><div class="n">샘플 2 · 기온</div><div class="tt">“2050년 서울 여름은 몇 도?”</div><div class="d">앱: https://seoul-temp-2050.streamlit.app<br>한 줄 소개: “직선만 그어도 100년에 +2.6℃” — 구름빵</div></div>
     <div class="linkcard"><div class="n">샘플 3 · 유튜브</div><div class="tt">“내 최애 채널, 언제 올릴 때 터질까?”</div><div class="d">앱: https://my-channel-lab.streamlit.app<br>한 줄 소개: “목요일 업로드가 조회수 1.6배” — 초코</div></div>
     <div class="linkcard"><div class="n">샘플 4 · 논문</div><div class="tt">“우리 분야 논문, 얼마나 쏟아지고 있나?”</div><div class="d">앱: https://my-field-trend.streamlit.app<br>한 줄 소개: “제목에 ‘LLM’이 든 논문, 3년 새 49편 → 17,752편” — 새벽별</div></div>
   </div>
@@ -122,14 +122,14 @@
   <ol class="steps">
     <li><span class="st">파이썬 설치 (처음 한 번)</span><br>이미 있으면 넘어가도 됩니다. 없으면 <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a>에서 내려받아 설치하세요. <b>윈도우는 설치 첫 화면의 <code>Add Python to PATH</code>를 꼭 체크</b>해야 다음 명령이 먹힙니다.</li>
     <li><span class="st">터미널 열고 스트림릿 설치 (처음 한 번)</span><br>맥은 <b>터미널</b>(⌘+Space → “터미널”), 윈도우는 <b>명령 프롬프트</b>(시작 → “cmd”)를 엽니다. 아래 명령을 <b>한 줄씩 복사해</b> 차례로 붙여넣고 Enter 하세요.</li>
-    <li><span class="st">앱 폴더에서 실행</span><br><code>streamlit run main.py --server.address 127.0.0.1</code>을 실행하면 브라우저가 저절로 열리고 <code>127.0.0.1:8501</code> 주소에 내 앱이 뜹니다. 이 주소는 <b>내 컴퓨터에서만</b> 열립니다.</li>
+    <li><span class="st">앱 폴더에서 실행</span><br><code>streamlit run main.py --server.address 127.0.0.1</code>을 실행합니다. 처음 실행하면 터미널에 <code>Email:</code>이 나올 수 있어요 · 아무것도 적지 말고 <b>Enter</b>를 누르면 됩니다. 브라우저가 저절로 열리고 <code>127.0.0.1:8501</code> 주소에 내 앱이 뜹니다. 이 주소는 <b>내 컴퓨터에서만</b> 열립니다.</li>
   </ol>
 
   <h3>🍎 맥 — 터미널에 한 줄씩</h3>
   <div class="codewrap code"><span class="label">1️⃣ 파이썬 확인 — 3.x 가 보이면 성공</span><pre>python3 --version</pre></div>
   <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip3 install streamlit plotly openpyxl</pre></div>
   <div class="codewrap code"><span class="label">3️⃣ 다운로드 폴더로 이동</span><pre>cd ~/Downloads</pre></div>
-  <div class="codewrap code"><span class="label">4️⃣ 실행 — 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
+  <div class="codewrap code"><span class="label">4️⃣ 실행 — Email: 이 나오면 그냥 Enter · 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
   <div class="callout tip">
     <div class="h">💡 파일을 다운로드 폴더가 아닌 곳에 뒀다면</div>
     <ul>
@@ -141,7 +141,7 @@
   <div class="codewrap code"><span class="label">1️⃣ 파이썬 확인 — 3.x 가 보이면 성공</span><pre>python --version</pre></div>
   <div class="codewrap code"><span class="label">2️⃣ 스트림릿 설치 — 처음 한 번만</span><pre>pip install streamlit plotly openpyxl</pre></div>
   <div class="codewrap code"><span class="label">3️⃣ 다운로드 폴더로 이동</span><pre>cd %USERPROFILE%\Downloads</pre></div>
-  <div class="codewrap code"><span class="label">4️⃣ 실행 — 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
+  <div class="codewrap code"><span class="label">4️⃣ 실행 — Email: 이 나오면 그냥 Enter · 브라우저가 저절로 열립니다</span><pre>streamlit run main.py --server.address 127.0.0.1</pre></div>
   <div class="callout tip">
     <div class="h">💡 파일을 다운로드 폴더가 아닌 곳에 뒀다면</div>
     <ul>
@@ -161,7 +161,7 @@
   <div class="callout warn">
     <div class="h">⚠️ 자주 막히는 곳 세 가지</div>
     <ul>
-      <li><b>“streamlit 명령을 못 찾음”</b>(command not found / 인식되지 않습니다) → 앞에 <code>python3 -m</code>(맥)·<code>python -m</code>(윈도우)를 붙여 <code>python -m streamlit run main.py --server.address 127.0.0.1</code>로 실행</li>
+      <li><b>“streamlit 명령을 못 찾음”</b>(command not found / 인식되지 않습니다) → 앞에 <code>python3 -m</code>(맥)·<code>python -m</code>(윈도우)를 붙여 실행 · 맥 <code>python3 -m streamlit run main.py --server.address 127.0.0.1</code> · 윈도우 <code>python -m streamlit run main.py --server.address 127.0.0.1</code></li>
       <li><b>윈도우에서 <code>python</code>이 안 먹힘</b> → 설치할 때 “Add Python to PATH”를 안 눌렀을 때입니다. 파이썬을 지우고 그 체크를 켠 채 다시 설치</li>
       <li><b>“main.py를 못 찾음”</b> → <code>cd</code>로 이동한 폴더에 <code>main.py</code>가 없는 경우. 코드 파일과 데이터 파일이 <b>같은 폴더</b>(다운로드 폴더)에 있는지 확인</li>
     </ul>
